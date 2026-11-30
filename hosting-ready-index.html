@@ -8355,11 +8355,12 @@ function ensureOneTimePaymentHeaders(sheet) {
                   : (rawWrongTag === "WRONG ATTACHMENT" ? "WRONG_ATTACHMENT" : "");
                 const wrongAttachmentTag = rawWrongTag === "WRONG ATTACHMENT" || validMatchStatus === "WRONG_ATTACHMENT";
                 if (cycleFrom || cycleTo || aiDueDate || gracePeriod || consumption || arrears || currentAmt || totalAmt || amtBeforeDue || extractedAccPrimary || wrongAttachmentTag) {
+                  const derivedDueIsoMatch = aiDueDate.match(/\b(\d{4}-\d{2}-\d{2})\b/);
                   const extObj = {
                     cycleFrom: cycleFrom || "UNREADABLE",
                     cycleTo: cycleTo || "UNREADABLE",
                     dueDate: aiDueDate || "UNREADABLE",
-                    dueDateIso: /^\d{4}-\d{2}-\d{2}$/.test(aiDueDate) ? aiDueDate : "",
+                    dueDateIso: /^\d{4}-\d{2}-\d{2}$/.test(aiDueDate) ? aiDueDate : (derivedDueIsoMatch ? derivedDueIsoMatch[1] : ""),
                     gracePeriod: gracePeriod || "NOT ON BILL",
                     consumption: consumption || "UNREADABLE",
                     arrears: arrears || "NOT ON BILL",
@@ -8421,7 +8422,11 @@ function ensureOneTimePaymentHeaders(sheet) {
         const u = String(v || "").trim().toUpperCase();
         return u !== "" && u !== "—" && !u.includes("UNREADABLE") && !u.includes("NOT ON BILL");
       };
-      if (!isConcreteValue(scan.totalAmount) || !isConcreteValue(scan.dueDate)) {
+      const isDueReadOrNotOnBill = (v) => {
+        const u = String(v || "").trim().toUpperCase();
+        return u !== "" && u !== "—" && !u.includes("UNREADABLE");
+      };
+      if (!isConcreteValue(scan.totalAmount) || !isDueReadOrNotOnBill(scan.dueDate)) {
         return false;
       }
       const checkedFields = [
@@ -8438,6 +8443,68 @@ function ensureOneTimePaymentHeaders(sheet) {
       const st = String(scan.readabilityStatus || scan.legibilityStatus || "").trim().toUpperCase();
       if (st === "PARTIALLY_READABLE" || st === "UNREADABLE") return false;
       return true;
+    }
+
+    function recomputeAccountMatchInStatic(data, expectedAccountNumber) {
+      if (!data) return data;
+      const expectedBase = String(expectedAccountNumber || "").split("_")[0].trim();
+      const normAlphaNum = (s) =>
+        String(s || "")
+          .split("_")[0]
+          .replace(/^ACC[-_:\s]*/i, "")
+          .replace(/[^A-Z0-9]/gi, "")
+          .toUpperCase();
+      const expectedNorm = normAlphaNum(expectedBase);
+      if (!expectedNorm) return data;
+      const refs = Array.isArray(data.extractedAccountReferences)
+        ? data.extractedAccountReferences.filter(r => r && r !== "NOT ON BILL" && r !== "UNREADABLE")
+        : (data.primaryAccountNumber && data.primaryAccountNumber !== "NOT ON BILL" && data.primaryAccountNumber !== "UNREADABLE"
+          ? [data.primaryAccountNumber]
+          : []);
+      if (refs.length === 0) {
+        return {
+          ...data,
+          accountMatchStatus: "UNREADABLE_ACCOUNT",
+          wrongAttachmentTag: false,
+          matchExplanation: `Could not read any Account Number or Meralco SIN on the attachment to compare against ${expectedBase}.`
+        };
+      }
+      const expectedDigits = expectedNorm.replace(/\D/g, "");
+      const expectedDigitsNoZero = expectedDigits.replace(/^0+(?=\d)/, "");
+      const foldOcr = (s) => s.replace(/[IL]/g, "1").replace(/O/g, "0");
+      const doesMatch = (candidate) => {
+        const candNorm = normAlphaNum(candidate);
+        if (!candNorm) return false;
+        if (candNorm === expectedNorm) return true;
+        const candNoZero = candNorm.replace(/^0+(?=\d)/, "");
+        const expNoZero = expectedNorm.replace(/^0+(?=\d)/, "");
+        if (candNoZero.length >= 5 && candNoZero === expNoZero) return true;
+        if (candNorm.length === expectedNorm.length && candNorm.length >= 6 && foldOcr(candNorm) === foldOcr(expectedNorm)) return true;
+        const candDigits = candNorm.replace(/\D/g, "");
+        if (expectedDigits.length >= 6 && candDigits.length >= 6) {
+          if (candDigits === expectedDigits) return true;
+          const candDigitsNoZero = candDigits.replace(/^0+(?=\d)/, "");
+          if (candDigitsNoZero.length >= 6 && candDigitsNoZero === expectedDigitsNoZero) return true;
+        }
+        return false;
+      };
+      const hit = refs.find(r => doesMatch(r));
+      if (hit) {
+        return {
+          ...data,
+          accountMatchStatus: "MATCHED",
+          matchedAccountRef: hit,
+          wrongAttachmentTag: false,
+          matchExplanation: `Matched attached account ${expectedBase} against extracted reference "${hit}" (${refs.length} total ref(s) scanned).`
+        };
+      }
+      return {
+        ...data,
+        accountMatchStatus: "WRONG_ATTACHMENT",
+        matchedAccountRef: "",
+        wrongAttachmentTag: true,
+        matchExplanation: `WRONG ATTACHMENT: Attached to ${expectedBase}, but none of the ${refs.length} extracted reference(s) [${refs.join(", ")}] matched.`
+      };
     }
 
     function mergeRetryExtractionWithoutAssumptionsInStatic(prevScan, newScan) {
@@ -8466,12 +8533,16 @@ function ensureOneTimePaymentHeaders(sheet) {
         const u = String(v || "").toUpperCase();
         return u !== "" && !u.includes("UNREADABLE") && !u.includes("NOT ON BILL");
       };
+      const isDueReadOrNotOnBill = (v) => {
+        const u = String(v || "").toUpperCase();
+        return u !== "" && !u.includes("UNREADABLE");
+      };
       const checkedFields = [cycleFrom, cycleTo, dueDate, consumption, arrears, currentAmount, totalAmount];
       const hasAnyUnreadable = checkedFields.some(v => String(v || "").toUpperCase().includes("UNREADABLE"));
       const concreteCount = [cycleFrom, cycleTo, dueDate, consumption, currentAmount, totalAmount].filter(isConcreteValue).length;
 
       const readabilityStatus =
-        isConcreteValue(totalAmount) && isConcreteValue(dueDate) && !hasAnyUnreadable
+        isConcreteValue(totalAmount) && isDueReadOrNotOnBill(dueDate) && !hasAnyUnreadable
           ? "READABLE"
           : concreteCount >= 1
           ? "PARTIALLY_READABLE"
@@ -9658,21 +9729,95 @@ function ensureOneTimePaymentHeaders(sheet) {
         cycleTo = mAnySlashRange[2].trim();
       }
 
-      // 2. Due Date
-      const mDue1 = combined.match(/(?:Payment\s*)?Due\s*Date[\s:|]*(\d{1,2}[\s-]+[A-Za-z]{3,9}\.?[\s,-]+\d{2,4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{4}-\d{2}-\d{2})/i);
-      const mDuePayBefore = combined.match(/(?:Pay\s*On\s*or\s*Before|Last\s*Day\s*of\s*Payment)[\s:|]*(\d{1,2}[\s-]+[A-Za-z]{3,9}\.?[\s,-]+\d{2,4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{4}-\d{2}-\d{2})/i);
-      const mDueMeralco = combined.match(/Customer\s*Account\s*Number\s*\(CAN\)[\s\S]{0,80}?Due\s*Date[\s\S]{0,60}?(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{4})/i);
-      const mDueTei = combined.match(/Date:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*\|\s*(\d{1,2}\/\d{1,2}\/\d{4})[\s\S]{0,100}?Due\s*Date/i);
-      if (mDue1) {
-        dueDate = mDue1[1].trim();
-      } else if (mDueMeralco) {
-        dueDate = mDueMeralco[1].trim();
-      } else if (mDuePayBefore) {
-        dueDate = mDuePayBefore[1].trim();
-      } else if (mDueTei) {
-        dueDate = mDueTei[2].trim();
-      } else if (/within\s+nine\s*\(9\)\s*days|Due\s*Date\s*:\s*\|\s*Received\s*By/i.test(combined)) {
-        dueDate = "NOT ON BILL";
+      // 2. Due Date (with Billing Period exclusion, chronological guard, and Duration/Disconnection Date fallback)
+      const parseUtcDay = (rawDateStr) => {
+        const iso = toIsoDate(rawDateStr);
+        if (!iso) return null;
+        const p = iso.split("-").map(Number);
+        if (p.length !== 3) return null;
+        return new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+      };
+      const fmtUtcIso = (d) =>
+        `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+
+      const dCycleFrom = parseUtcDay(cycleFrom);
+      const dCycleTo = parseUtcDay(cycleTo);
+
+      // Strip explicit "From to To" billing period spans so Due Date regexes never grab cycleFrom/cycleTo
+      const textWithoutPeriodRanges = combined
+        .replace(/(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{2,4})\s*(?:to|-|–)\s*(\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{2,4})/gi, " [PERIOD_RANGE] ")
+        .replace(/(\d{1,2}\/\d{1,2}\/\d{2,4})\s*(?:to|-|–)\s*(\d{1,2}\/\d{1,2}\/\d{2,4})/gi, " [PERIOD_RANGE] ");
+
+      const isPlausibleDueDate = (candStr) => {
+        const dCand = parseUtcDay(candStr);
+        if (!dCand) return false;
+        if (dCycleFrom && dCand.getTime() === dCycleFrom.getTime()) return false;
+        if (dCycleTo && dCand.getTime() < dCycleTo.getTime()) return false;
+        return true;
+      };
+
+      const dueDateTokenRx = "(\\d{1,2}[\\s-]+[A-Za-z]{3,9}\\.?[\\s,-]+\\d{2,4}|\\d{1,2}[\\/-]\\d{1,2}[\\/-]\\d{2,4}|[A-Za-z]{3,9}\\.?\\s+\\d{1,2},?\\s+\\d{2,4}|\\d{4}-\\d{2}-\\d{2})";
+      const dueCandidateRxList = [
+        // Prefer same-line or immediate value right after explicit Due Date label (not crossing into a billing period range)
+        new RegExp(`(?:Payment\\s*)?Due\\s*Date[ \\t:|]*${dueDateTokenRx}`, "gi"),
+        new RegExp(`(?:Pay\\s*On\\s*or\\s*Before|Last\\s*Day\\s*of\\s*Payment)[ \\t:|]*${dueDateTokenRx}`, "gi"),
+        new RegExp(`(?:Payment\\s*)?Due\\s*Date[\\s:|]{0,18}${dueDateTokenRx}`, "gi"),
+        new RegExp(`Customer\\s*Account\\s*Number\\s*\\(CAN\\)[\\s\\S]{0,80}?Due\\s*Date[\\s\\S]{0,80}?(\\d{1,2}\\s+[A-Za-z]{3,9}\\.?\\s+\\d{4})`, "gi")
+      ];
+
+      let explicitDueFound = false;
+      for (const rx of dueCandidateRxList) {
+        let m;
+        while ((m = rx.exec(textWithoutPeriodRanges)) !== null) {
+          const cand = String(m[1] || "").trim();
+          if (cand && isPlausibleDueDate(cand)) {
+            dueDate = cand;
+            explicitDueFound = true;
+            break;
+          }
+        }
+        if (explicitDueFound) break;
+      }
+
+      if (!explicitDueFound) {
+        const mDueTei = combined.match(/Date:\s*(\d{1,2}\/\d{1,2}\/\d{4})\s*\|\s*(\d{1,2}\/\d{1,2}\/\d{4})[\s\S]{0,100}?Due\s*Date/i);
+        if (mDueTei && isPlausibleDueDate(mDueTei[2].trim())) {
+          dueDate = mDueTei[2].trim();
+          explicitDueFound = true;
+        }
+      }
+
+      // Duration-to-Pay / Disconnection Date fallback when no explicit printed Due Date exists (keeps "NOT ON BILL" intact)
+      let derivedDueIso = "";
+      if (!explicitDueFound) {
+        const wordNumMap = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30 };
+        const mDurParen = combined.match(/within\s+(?:[a-z]+\s*)?\(\s*(\d{1,2})\s*\)\s*(?:calendar\s+|working\s+)?days/i);
+        const mDurNum = combined.match(/within\s+(\d{1,2})\s*(?:calendar\s+|working\s+)?days/i);
+        const mDurWord = combined.match(/within\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty)\s+(?:calendar\s+|working\s+)?days/i);
+        const durDays = mDurParen
+          ? parseInt(mDurParen[1], 10)
+          : mDurNum
+          ? parseInt(mDurNum[1], 10)
+          : mDurWord
+          ? (wordNumMap[mDurWord[1].toLowerCase()] || 0)
+          : 0;
+
+        const mBillDate = textWithoutPeriodRanges.match(/(?:Bill(?:ing)?\s*Date|Statement\s*Date|Reading\s*Date|Date\s*Issued|Date\s*Read)[ \t:|]*(\d{1,2}[\s-]+[A-Za-z]{3,9}\.?[\s,-]+\d{2,4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{4}-\d{2}-\d{2})/i);
+        const dBillBase = (mBillDate ? parseUtcDay(mBillDate[1]) : null) || dCycleTo;
+
+        const mDiscon = textWithoutPeriodRanges.match(/(?:Disconnection\s*Date|Date\s*of\s*Disconnection|Disconnect(?:ion)?\s*On)[ \t:|]*(\d{1,2}[\s-]+[A-Za-z]{3,9}\.?[\s,-]+\d{2,4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}|\d{4}-\d{2}-\d{2})/i);
+        const dDiscon = mDiscon ? parseUtcDay(mDiscon[1]) : null;
+
+        if (durDays > 0 && durDays <= 90 && dBillBase) {
+          const estDate = new Date(dBillBase.getTime() + durDays * 86400000);
+          derivedDueIso = fmtUtcIso(estDate);
+          dueDate = `NOT ON BILL (Est: ${derivedDueIso} · ${durDays}d)`;
+        } else if (dDiscon && (!dCycleTo || dDiscon.getTime() >= dCycleTo.getTime())) {
+          derivedDueIso = fmtUtcIso(dDiscon);
+          dueDate = `NOT ON BILL (Discon: ${derivedDueIso})`;
+        } else if (/within\s+nine\s*\(9\)\s*days|Due\s*Date\s*:\s*\|\s*Received\s*By/i.test(combined)) {
+          dueDate = "NOT ON BILL";
+        }
       }
 
       // 3. Explicit Grace Period ONLY (never treat Due Date to Disconnection as Grace Period)
@@ -9754,11 +9899,12 @@ function ensureOneTimePaymentHeaders(sheet) {
       }
 
       const concreteFields = [cycleFrom, cycleTo, dueDate, consumption, currentAmount, totalAmount];
-      const concreteReadCount = concreteFields.filter(v => v !== "UNREADABLE" && v !== "NOT ON BILL").length;
+      const concreteReadCount = concreteFields.filter(v => v !== "UNREADABLE" && !String(v || "").toUpperCase().startsWith("NOT ON BILL")).length;
       const allCheckedFields = [cycleFrom, cycleTo, dueDate, consumption, arrears, currentAmount, totalAmount];
       const hasAnyUnreadable = allCheckedFields.some(v => String(v || "").toUpperCase().includes("UNREADABLE"));
+      const isDueReadOrNotOnBill = dueDate !== "" && !String(dueDate || "").toUpperCase().includes("UNREADABLE");
       const legibilityStatus =
-        totalAmount !== "UNREADABLE" && dueDate !== "UNREADABLE" && !hasAnyUnreadable
+        totalAmount !== "UNREADABLE" && isDueReadOrNotOnBill && !hasAnyUnreadable
           ? "CLEAR"
           : concreteReadCount >= 1
           ? "PARTIALLY_READABLE"
@@ -9772,6 +9918,42 @@ function ensureOneTimePaymentHeaders(sheet) {
           .replace(/[^A-Z0-9]/gi, "")
           .toUpperCase();
 
+      const attachedAccountNumber = String(hints.expectedAccountNumber || hints.accountNumber || "").trim();
+      const expectedBase = attachedAccountNumber.split("_")[0].trim();
+      const expectedNorm = normAlphaNumRef(expectedBase);
+
+      // Strip BIR TINs, phone/hotline/mobile numbers, and BIR CAS permit segments before generic scanning
+      const textWithoutTinAndPhones = combined
+        .replace(/(?:VAT\s*REG\.?\s*|NON-?VAT\s*REG\.?\s*|NVAT\s*)?\bTIN\b[\s:|.#-]*[0-9A-Z-]{6,22}/gi, " [EXCLUDED_TIN] ")
+        .replace(/(?:Tel(?:ephone)?\.?\s*(?:No\.?)?|Hotline|Contact\s*(?:No\.?|#)|Mobile\s*(?:No\.?)?|Cell(?:phone)?|Fax\s*(?:No\.?)?)[\s:|.#-]*[+0-9()\s-]{7,20}/gi, " [EXCLUDED_PHONE] ")
+        .replace(/\bCAS[-\s]?\d{4}[-\s]?\d{1,6}(?:[-\s]?\d{1,6})?\b/gi, " [EXCLUDED_CAS] ");
+
+      const isExcludedNonAccountRef = (candidate) => {
+        const cleaned = String(candidate || "").replace(/^[:|.\s#-]+|[:|.\s#-]+$/g, "").trim();
+        if (!cleaned) return true;
+        const norm = normAlphaNumRef(cleaned);
+        if (expectedNorm && norm === expectedNorm) return false;
+        if (norm.length < 4 || norm.length > 24) return true;
+        if (!/\d{3,}/.test(norm)) return true;
+        if (/\b(?:TIN|VAT|NVAT|CAS|BIR|ATP|PTU|MIN|SN)\b/i.test(cleaned)) return true;
+        if (/^CAS[-\s]?\d{4}/i.test(cleaned)) return true;
+        // Philippine BIR TIN patterns (e.g. 000-543-815, 005-643-476, 005-230-718-000, 500-905-000)
+        if (/^\d{3}-\d{3}-\d{3}(?:-\d{3,5}[A-Z]?)?$/i.test(cleaned)) {
+          if (/^00\d-/.test(cleaned) || /-(?:000|0000|00000)[A-Z]?$/i.test(cleaned) || /^\d{3}-\d{3}-\d{3}-\d{3,5}[A-Z]?$/i.test(cleaned)) {
+            return true;
+          }
+          if (/^(?:00[0-9]|0[1-4]\d)-\d{3}-\d{3}$/.test(cleaned)) return true;
+        }
+        // PH mobile & area-code landline numbers
+        const digitsOnly = cleaned.replace(/\D/g, "");
+        if (/^09\d{9}$/.test(digitsOnly) || /^639\d{9}$/.test(digitsOnly)) return true;
+        if (/^0\d{1,3}-\d{3,4}-\d{4}$/.test(cleaned)) return true;
+        // Dates & currency amounts
+        if (/^\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}$/.test(cleaned) || /^\d{4}-\d{2}-\d{2}$/.test(cleaned)) return true;
+        if (/^\d{1,3}(,\d{3})+\.\d{2}$/.test(cleaned) || /^\d+\.\d{2}$/.test(cleaned)) return true;
+        return false;
+      };
+
       const rawAccountRefs = [];
       let meralcoSin = "NOT ON BILL";
       let meralcoCan = "NOT ON BILL";
@@ -9779,14 +9961,9 @@ function ensureOneTimePaymentHeaders(sheet) {
 
       const pushAccountRef = (val) => {
         const cleaned = String(val || "").replace(/^[:|.\s#-]+|[:|.\s#-]+$/g, "").trim();
-        if (!cleaned) return;
-        const norm = normAlphaNumRef(cleaned);
-        if (norm.length < 4 || norm.length > 24) return;
-        if (!/\d{3,}/.test(norm)) return;
-        // Skip common date/amount false positives (e.g., 2026-11-27 or 12/09/2026 or 1,234.56)
-        if (/^\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}$/.test(cleaned) || /^\d{4}-\d{2}-\d{2}$/.test(cleaned)) return;
-        if (/^\d{1,3}(,\d{3})+\.\d{2}$/.test(cleaned) || /^\d+\.\d{2}$/.test(cleaned)) return;
+        if (isExcludedNonAccountRef(cleaned)) return false;
         rawAccountRefs.push(cleaned);
+        return true;
       };
 
       // Meralco Service ID Number (SIN - typically 12 digits)
@@ -9796,10 +9973,11 @@ function ensureOneTimePaymentHeaders(sheet) {
       ];
       for (const rx of sinPatterns) {
         let m;
-        while ((m = rx.exec(combined)) !== null) {
+        while ((m = rx.exec(textWithoutTinAndPhones)) !== null) {
           const v = m[1].replace(/\s+/g, "").trim();
-          if (meralcoSin === "NOT ON BILL" && v.replace(/\D/g, "").length >= 10) meralcoSin = v;
-          pushAccountRef(v);
+          if (pushAccountRef(v) && meralcoSin === "NOT ON BILL" && v.replace(/\D/g, "").length >= 10) {
+            meralcoSin = v;
+          }
         }
       }
 
@@ -9810,47 +9988,45 @@ function ensureOneTimePaymentHeaders(sheet) {
       ];
       for (const rx of canPatterns) {
         let m;
-        while ((m = rx.exec(combined)) !== null) {
+        while ((m = rx.exec(textWithoutTinAndPhones)) !== null) {
           const v = m[1].replace(/\s+/g, "").trim();
-          if (meralcoCan === "NOT ON BILL" && v.replace(/\D/g, "").length >= 8) meralcoCan = v;
-          pushAccountRef(v);
+          if (pushAccountRef(v) && meralcoCan === "NOT ON BILL" && v.replace(/\D/g, "").length >= 8) {
+            meralcoCan = v;
+          }
         }
       }
 
-      // General Utility Account Number / Contract Account / Consumer No / Reference No
+      // General Utility Account Number / Contract Account / Consumer No / Reference No (must contain digits!)
       const accLabelPatterns = [
         /(?:Account\s*(?:Number|No\.?|#)|Acct\.?\s*(?:Number|No\.?|#)|Contract\s*Account\s*(?:No\.?|Number)?|Consumer\s*(?:No\.?|ID|Account)|Service\s*Account\s*(?:No\.?|Number)?|Water\s*Account\s*(?:No\.?)?|Customer\s*(?:ID|No\.?)|Bill(?:ing)?\s*Account\s*(?:No\.?)?)[\s:|#-]*([A-Z0-9][A-Z0-9-]{3,22})/gi
       ];
       for (const rx of accLabelPatterns) {
         let m;
-        while ((m = rx.exec(combined)) !== null) {
+        while ((m = rx.exec(textWithoutTinAndPhones)) !== null) {
           const v = m[1].trim();
-          if (primaryAccountNumber === "NOT ON BILL") primaryAccountNumber = v;
-          pushAccountRef(v);
+          if (pushAccountRef(v) && primaryAccountNumber === "NOT ON BILL") {
+            primaryAccountNumber = v;
+          }
         }
       }
 
-      // Standalone 10-12 digit Meralco SIN/CAN patterns (e.g., 475725290101 or 4757-2529-0101)
-      const standalone10to12 = combined.match(/\b\d{10,12}\b/g) || [];
+      // Standalone 10-12 digit Meralco SIN/CAN patterns (excluding 09xx PH mobile numbers & TINs)
+      const standalone10to12 = textWithoutTinAndPhones.match(/\b\d{10,12}\b/g) || [];
       for (const numStr of standalone10to12) {
-        if (!/^0+$/.test(numStr) && !/^20\d{6,}$/.test(numStr)) {
-          if (numStr.length === 12 && meralcoSin === "NOT ON BILL" && /MERALCO|MANILA\s*ELECTRIC/i.test(combined + " " + (hints.billerHint || hints.biller || ""))) {
+        if (!/^0+$/.test(numStr) && !/^20\d{6,}$/.test(numStr) && !/^09\d{9}$/.test(numStr)) {
+          if (pushAccountRef(numStr) && numStr.length === 12 && meralcoSin === "NOT ON BILL" && /MERALCO|MANILA\s*ELECTRIC/i.test(combined + " " + (hints.billerHint || hints.biller || ""))) {
             meralcoSin = numStr;
           }
-          pushAccountRef(numStr);
         }
       }
 
-      // Alphanumeric hyphenated water/electric account IDs (e.g., B661-482-119, 012-345-6789)
-      const hyphenatedIds = combined.match(/\b[A-Z0-9]{1,5}-[0-9]{2,6}-[A-Z0-9]{2,6}\b/g) || [];
+      // Alphanumeric hyphenated water/electric account IDs (e.g., B661-482-119, 02ICS-7182; TINs/phones/CAS excluded)
+      const hyphenatedIds = textWithoutTinAndPhones.match(/\b[A-Z0-9]{1,5}-[0-9]{2,6}-[A-Z0-9]{2,6}\b/g) || [];
       for (const hid of hyphenatedIds) {
         pushAccountRef(hid);
       }
 
       // Direct check for the expected account number anywhere in OCR/PDF text (handles OCR spacing/noise around short 5-7 digit water/co-op IDs like 27059 or 2019798)
-      const attachedAccountNumber = String(hints.expectedAccountNumber || hints.accountNumber || "").trim();
-      const expectedBase = attachedAccountNumber.split("_")[0].trim();
-      const expectedNorm = normAlphaNumRef(expectedBase);
       if (expectedNorm.length >= 4) {
         const flexiblePattern = expectedNorm.split("").join("[\\s\\-]*");
         try {
@@ -9858,8 +10034,9 @@ function ensureOneTimePaymentHeaders(sheet) {
           const directHit = combined.match(directExpRx);
           if (directHit && directHit[0]) {
             const matchedText = directHit[0].replace(/\s+/g, "").trim();
-            pushAccountRef(matchedText);
-            if (primaryAccountNumber === "NOT ON BILL") primaryAccountNumber = matchedText;
+            if (pushAccountRef(matchedText) && primaryAccountNumber === "NOT ON BILL") {
+              primaryAccountNumber = matchedText;
+            }
           }
         } catch (rxErr) {}
       }
@@ -9868,7 +10045,7 @@ function ensureOneTimePaymentHeaders(sheet) {
       const seenRefNorms = new Set();
       const extractedAccountReferences = [];
       for (const r of [meralcoSin, meralcoCan, primaryAccountNumber, ...rawAccountRefs]) {
-        if (!r || r === "NOT ON BILL" || r === "UNREADABLE") continue;
+        if (!r || r === "NOT ON BILL" || r === "UNREADABLE" || isExcludedNonAccountRef(r)) continue;
         const n = normAlphaNumRef(r);
         if (n.length < 4) continue;
         if (!seenRefNorms.has(n)) {
@@ -9884,6 +10061,7 @@ function ensureOneTimePaymentHeaders(sheet) {
 
       const expectedDigits = expectedNorm.replace(/\D/g, "");
       const expectedDigitsNoZero = expectedDigits.replace(/^0+(?=\d)/, "");
+      const foldOcrLookalikes = (s) => s.replace(/[IL]/g, "1").replace(/O/g, "0");
       const doesAccountRefMatch = (candidate) => {
         if (!expectedNorm) return false;
         const candNorm = normAlphaNumRef(candidate);
@@ -9892,6 +10070,10 @@ function ensureOneTimePaymentHeaders(sheet) {
         const candNoZero = candNorm.replace(/^0+(?=\d)/, "");
         const expNoZero = expectedNorm.replace(/^0+(?=\d)/, "");
         if (candNoZero.length >= 5 && candNoZero === expNoZero) return true;
+        // Safe OCR lookalike tolerance (I/L <-> 1, O <-> 0) for alphanumeric account codes like 02ICS-7182 vs 021CS-7182
+        if (candNorm.length === expectedNorm.length && candNorm.length >= 6 && foldOcrLookalikes(candNorm) === foldOcrLookalikes(expectedNorm)) {
+          return true;
+        }
         const candDigits = candNorm.replace(/\D/g, "");
         if (expectedDigits.length >= 6 && candDigits.length >= 6) {
           if (candDigits === expectedDigits) return true;
@@ -9931,7 +10113,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         cycleFrom,
         cycleTo,
         dueDate,
-        dueDateIso: toIsoDate(dueDate),
+        dueDateIso: derivedDueIso || toIsoDate(dueDate),
         gracePeriod,
         consumption,
         arrears,
@@ -10771,15 +10953,61 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
 
         // Immediately upsert any Free AI extracted statement data into the Dedicated AI Sheet (AI_SOA_Extractions)
-        // referenced by Request ID (Col A). Zero delay needed because AI_SOA_Extractions is independent of PAYMENT_SCRIPT_URL.
+        // referenced by Request ID (Col A). Never block Submit: if no scan finished yet (or user is a regular Requestor),
+        // automatically trigger a non-blocking background AI scan right after Request ID generation.
         if (currentRbpExtractedData) {
-          const extractedSnapshot = { ...currentRbpExtractedData, sheetSynced: true };
+          const matchedExtracted = recomputeAccountMatchInStatic(currentRbpExtractedData, plainAcc);
+          const extractedSnapshot = { ...matchedExtracted, sheetSynced: true };
           saveExtractedSoaForRequest(reqId, extractedSnapshot);
+          const targetRec = paymentRequests.find(r => r.requestId === reqId);
+          if (targetRec) targetRec.extractedBillData = extractedSnapshot;
           writeExtractedSoaToGSheet(reqId, extractedSnapshot, {
             accountNumber: plainAcc,
             site: site,
             biller: biller
           });
+        } else if (getFreeAiAutoRunEnabled() && fileBase64) {
+          const bgReqId = reqId;
+          const bgBase64 = fileBase64;
+          const bgMime = fileObj.type || (ext === "pdf" ? "application/pdf" : "image/jpeg");
+          const bgFileName = fileObj.name || formattedFileName;
+          const bgAcc = plainAcc;
+          const bgSite = site;
+          const bgBiller = biller;
+          const bgType = type;
+          setTimeout(async () => {
+            try {
+              if (getExtractedSoaMap()[bgReqId]) return;
+              const bgRes = await callFreeAiExtractEndpoint({
+                requestId: bgReqId,
+                fileBase64: bgBase64,
+                mimeType: bgMime,
+                fileName: bgFileName,
+                accountNumber: bgAcc,
+                expectedAccountNumber: bgAcc,
+                site: bgSite,
+                biller: bgBiller,
+                billerHint: bgBiller,
+                billTypeHint: bgType,
+                autoWriteToSheet: !isLikelyStaticHostForAi()
+              });
+              if (bgRes.ok && bgRes.extracted) {
+                const matchedBg = recomputeAccountMatchInStatic(bgRes.extracted, bgAcc);
+                const syncedBg = { ...matchedBg, sheetSynced: true };
+                saveExtractedSoaForRequest(bgReqId, syncedBg);
+                const targetRec = paymentRequests.find(r => r.requestId === bgReqId);
+                if (targetRec) targetRec.extractedBillData = syncedBg;
+                if (!bgRes.extracted.sheetSynced || isLikelyStaticHostForAi()) {
+                  await writeExtractedSoaToGSheet(bgReqId, syncedBg, {
+                    accountNumber: bgAcc,
+                    site: bgSite,
+                    biller: bgBiller
+                  });
+                }
+                renderBillPaymentTable();
+              }
+            } catch (bgErr) {}
+          }, 250);
         }
 
         // Clear all form fields & file inputs when done
@@ -11089,16 +11317,25 @@ function ensureOneTimePaymentHeaders(sheet) {
         const subD = parseLocalCalDay(item.submittedAt);
         const inputDueD = parseLocalCalDay(item.dueDate);
         const rawRowAi = item.extractedBillData || savedAiMap[item.requestId] || null;
-        const aiDueD = parseLocalCalDay(rawRowAi?.dueDateIso) || parseLocalCalDay(rawRowAi?.dueDate);
+        const rawAiDueStr = String(rawRowAi?.dueDate || "").trim();
+        const estDurationMatch = rawAiDueStr.match(/^NOT ON BILL\s*\(Est:\s*(\d{4}-\d{2}-\d{2})(?:\s*[·•-]\s*(\d+)d)?\)/i);
+        const disconMatch = rawAiDueStr.match(/^NOT ON BILL\s*\(Discon:\s*(\d{4}-\d{2}-\d{2})\)/i);
+        const isNotOnBillDue = /^NOT ON BILL/i.test(rawAiDueStr);
+        const derivedIsoStr = (estDurationMatch && estDurationMatch[1]) || (disconMatch && disconMatch[1]) || "";
+        const aiDueD = parseLocalCalDay(derivedIsoStr) || parseLocalCalDay(rawRowAi?.dueDateIso) || (!isNotOnBillDue ? parseLocalCalDay(rawAiDueStr) : null);
         let aiDueMismatchText = "";
-        if (aiDueD) {
+        if (estDurationMatch && estDurationMatch[1]) {
+          aiDueMismatchText = `NOT ON BILL · Est. ${estDurationMatch[1]}${estDurationMatch[2] ? ` (${estDurationMatch[2]}d)` : ""}`;
+        } else if (disconMatch && disconMatch[1]) {
+          aiDueMismatchText = `NOT ON BILL · Discon ${disconMatch[1]}`;
+        } else if (aiDueD) {
           if (!inputDueD || inputDueD.getTime() !== aiDueD.getTime()) {
             aiDueMismatchText = formatCalDayIso(aiDueD);
           }
         }
-        // Recompute late/overdue submission using AI-read due date whenever AI read a valid due date
+        // Recompute late/overdue submission using AI-read due date (or derived duration/disconnection date)
         const dueD = aiDueD || inputDueD;
-        const effectiveDueLabel = aiDueMismatchText || item.dueDate;
+        const effectiveDueLabel = aiDueD ? formatCalDayIso(aiDueD) : item.dueDate;
         const hasArrears = hasPositiveArrears(rawRowAi?.arrears);
         const hasWrongAttachment = Boolean(
           rawRowAi?.wrongAttachmentTag || String(rawRowAi?.accountMatchStatus || "").toUpperCase() === "WRONG_ATTACHMENT"
@@ -11711,33 +11948,32 @@ function ensureOneTimePaymentHeaders(sheet) {
       const inspAiBox = document.getElementById("inspectorFreeAiResultBox");
       refreshFreeAiQuotaBars();
       if (inspAiBox && (canTriggerAi || canViewAi)) {
-        const isSavedCompletelyRead = isBillCompletelyReadInStatic(savedSoa);
-        if (savedSoa && isSavedCompletelyRead) {
+        const isCancRejRow = isCancelledOrRejectedStatus(item.status);
+        if (savedSoa) {
+          // Already exists in AI_SOA_Extractions -> display immediately, NEVER auto-re-scan on open (use manual ✨ Scan button)
           inspAiBox.innerHTML = renderExtractedSoaGridHtml(savedSoa, "inspector", item.requestId);
         } else {
-          if (savedSoa) {
-            inspAiBox.innerHTML = renderExtractedSoaGridHtml(savedSoa, "inspector", item.requestId);
-          } else {
-            inspAiBox.innerHTML = canTriggerAi
-              ? `<div class="text-[10px] text-slate-500 dark:text-royal-300/70">Click <span class="font-bold text-emerald-600 dark:text-emerald-400">✨ Scan</span> to extract Cycle, Due Date, Grace Period (explicit only), Consumption, Arrears, Current, Total &amp; Amount Before Due and upsert into Dedicated Sheet (${escapeHtml(getDedicatedAiSheetName())}) keyed by Request ID (Col A).</div>`
-              : `<div class="text-[10px] text-slate-500 dark:text-royal-300/70">No AI read results synced for this Request ID yet.</div>`;
-          }
+          inspAiBox.innerHTML = canTriggerAi
+            ? `<div class="text-[10px] text-slate-500 dark:text-royal-300/70">Click <span class="font-bold text-emerald-600 dark:text-emerald-400">✨ Scan</span> to extract Cycle, Due Date, Grace Period (explicit only), Consumption, Arrears, Current, Total &amp; Amount Before Due and upsert into Dedicated Sheet (${escapeHtml(getDedicatedAiSheetName())}) keyed by Request ID (Col A).</div>`
+            : `<div class="text-[10px] text-slate-500 dark:text-royal-300/70">No AI read results synced for this Request ID yet.</div>`;
           syncDedicatedAiExtractionsInStatic().then(() => {
             const openId = document.getElementById("editPayReqId")?.value;
             if (openId !== item.requestId) return;
             const newlySynced = getExtractedSoaMap()[item.requestId];
             if (newlySynced && inspAiBox) {
               inspAiBox.innerHTML = renderExtractedSoaGridHtml(newlySynced, "inspector", item.requestId);
+              const targetRec = paymentRequests.find(r => r.requestId === item.requestId);
+              if (targetRec) targetRec.extractedBillData = newlySynced;
               renderBillPaymentTable();
+              return;
             }
-            const shouldAutoScan = !newlySynced || (!isBillCompletelyReadInStatic(newlySynced) && !hasUsedPartialRetryInStatic(item.requestId));
-            if (shouldAutoScan && canTriggerAi && getFreeAiAutoRunEnabled() && getLocalFreeAiQuotaStatus().canRun && extractDriveFileIdFromUrl(item.fileUrl || "")) {
+            // Only auto-scan on open if truly never scanned yet AND row is NOT Cancelled/Rejected/Duplicate/Blurred
+            if (!newlySynced && !isCancRejRow && canTriggerAi && getFreeAiAutoRunEnabled() && getLocalFreeAiQuotaStatus().canRun && extractDriveFileIdFromUrl(item.fileUrl || "")) {
               handleFreeAiExtractInInspector();
             }
           }).catch(() => {
             const openId = document.getElementById("editPayReqId")?.value;
-            const shouldAutoScan = !savedSoa || (!isBillCompletelyReadInStatic(savedSoa) && !hasUsedPartialRetryInStatic(item.requestId));
-            if (openId === item.requestId && shouldAutoScan && canTriggerAi && getFreeAiAutoRunEnabled() && getLocalFreeAiQuotaStatus().canRun && extractDriveFileIdFromUrl(item.fileUrl || "")) {
+            if (openId === item.requestId && !savedSoa && !isCancRejRow && canTriggerAi && getFreeAiAutoRunEnabled() && getLocalFreeAiQuotaStatus().canRun && extractDriveFileIdFromUrl(item.fileUrl || "")) {
               handleFreeAiExtractInInspector();
             }
           });
@@ -12120,12 +12356,35 @@ function ensureOneTimePaymentHeaders(sheet) {
                   const currentAmt = cellVal(ac, 10);
                   const totalAmt = cellVal(ac, 11);
                   const amtBeforeDue = cellVal(ac, 12);
-                  if (cycleFrom || cycleTo || aiDueDate || gracePeriod || consumption || arrears || currentAmt || totalAmt || amtBeforeDue) {
+                  let extractedAccPrimary = cellVal(ac, 17);
+                  const extractedRefsRaw = cellVal(ac, 18);
+                  let extractedRefs = extractedRefsRaw ? extractedRefsRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean) : [];
+                  const rawMatchStatus = cellVal(ac, 19).toUpperCase();
+                  const rawWrongTag = cellVal(ac, 20).toUpperCase();
+                  const matchExplanation = cellVal(ac, 21);
+                  if (!extractedAccPrimary && matchExplanation) {
+                    const mHit = matchExplanation.match(/extracted reference "([^"]+)"/i);
+                    if (mHit && mHit[1]) extractedAccPrimary = mHit[1].trim();
+                  }
+                  if (extractedRefs.length === 0 && matchExplanation) {
+                    const mList = matchExplanation.match(/extracted reference\(s\)\s*\[([^\]]+)\]/i);
+                    if (mList && mList[1]) {
+                      extractedRefs = mList[1].split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
+                    } else if (extractedAccPrimary) {
+                      extractedRefs = [extractedAccPrimary];
+                    }
+                  }
+                  const validMatchStatus = ["MATCHED", "WRONG_ATTACHMENT", "UNREADABLE_ACCOUNT", "NO_EXPECTED_ACCOUNT"].includes(rawMatchStatus)
+                    ? rawMatchStatus
+                    : (rawWrongTag === "WRONG ATTACHMENT" ? "WRONG_ATTACHMENT" : "");
+                  const wrongAttachmentTag = rawWrongTag === "WRONG ATTACHMENT" || validMatchStatus === "WRONG_ATTACHMENT";
+                  const derivedDueIsoMatch = aiDueDate.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+                  if (cycleFrom || cycleTo || aiDueDate || gracePeriod || consumption || arrears || currentAmt || totalAmt || amtBeforeDue || extractedAccPrimary || wrongAttachmentTag) {
                     const extObj = {
                       cycleFrom: cycleFrom || "UNREADABLE",
                       cycleTo: cycleTo || "UNREADABLE",
                       dueDate: aiDueDate || "UNREADABLE",
-                      dueDateIso: /^\d{4}-\d{2}-\d{2}$/.test(aiDueDate) ? aiDueDate : "",
+                      dueDateIso: /^\d{4}-\d{2}-\d{2}$/.test(aiDueDate) ? aiDueDate : (derivedDueIsoMatch ? derivedDueIsoMatch[1] : ""),
                       gracePeriod: gracePeriod || "NOT ON BILL",
                       consumption: consumption || "UNREADABLE",
                       arrears: arrears || "NOT ON BILL",
@@ -12137,7 +12396,12 @@ function ensureOneTimePaymentHeaders(sheet) {
                       pageCountDetected: Number(cellVal(ac, 15)) || 1,
                       extractedAt: cellVal(ac, 16) || new Date().toISOString(),
                       modelUsed: `Dedicated Sheet (${aiSheetTabName})`,
-                      sheetSynced: true
+                      sheetSynced: true,
+                      ...(extractedAccPrimary ? { primaryAccountNumber: extractedAccPrimary } : {}),
+                      ...(extractedRefs.length > 0 ? { extractedAccountReferences: extractedRefs } : {}),
+                      ...(validMatchStatus ? { accountMatchStatus: validMatchStatus } : {}),
+                      ...(wrongAttachmentTag ? { wrongAttachmentTag: true } : {}),
+                      ...(matchExplanation ? { matchExplanation } : {})
                     };
                     dedicatedAiMap[aReqId] = extObj;
                     saveExtractedSoaForRequest(aReqId, extObj);
