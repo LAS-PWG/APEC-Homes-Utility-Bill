@@ -8471,7 +8471,15 @@ function ensureOneTimePaymentHeaders(sheet) {
       }
       const expectedDigits = expectedNorm.replace(/\D/g, "");
       const expectedDigitsNoZero = expectedDigits.replace(/^0+(?=\d)/, "");
-      const foldOcr = (s) => s.replace(/[IL]/g, "1").replace(/O/g, "0");
+      const foldOcr = (s) =>
+        s
+          .replace(/[IL|]/g, "1")
+          .replace(/[ODQ]/g, "0")
+          .replace(/A/g, "4")
+          .replace(/S/g, "5")
+          .replace(/B/g, "8")
+          .replace(/Z/g, "2")
+          .replace(/G/g, "6");
       const doesMatch = (candidate) => {
         const candNorm = normAlphaNum(candidate);
         if (!candNorm) return false;
@@ -8485,6 +8493,25 @@ function ensureOneTimePaymentHeaders(sheet) {
           if (candDigits === expectedDigits) return true;
           const candDigitsNoZero = candDigits.replace(/^0+(?=\d)/, "");
           if (candDigitsNoZero.length >= 6 && candDigitsNoZero === expectedDigitsNoZero) return true;
+        }
+        if (/[A-Z]/.test(expectedNorm) && candNorm.length === expectedNorm.length && candNorm.length >= 9) {
+          const tailLen = candNorm.length >= 11 ? 7 : 6;
+          const candTail = candNorm.slice(-tailLen);
+          const expTail = expectedNorm.slice(-tailLen);
+          if (candTail === expTail && /^\d+$/.test(expTail)) {
+            const candPrefix = candNorm.slice(0, -tailLen);
+            const expPrefix = expectedNorm.slice(0, -tailLen);
+            let prefixDiffs = 0;
+            let prefixMatches = 0;
+            for (let i = 0; i < expPrefix.length; i++) {
+              if (candPrefix[i] === expPrefix[i] || foldOcr(candPrefix[i]) === foldOcr(expPrefix[i])) {
+                prefixMatches++;
+              } else {
+                prefixDiffs++;
+              }
+            }
+            if (prefixMatches >= 1 && prefixDiffs <= 2) return true;
+          }
         }
         return false;
       };
@@ -9594,6 +9621,22 @@ function ensureOneTimePaymentHeaders(sheet) {
             refsArr.map(r => `<span class="px-1.5 py-0.5 rounded font-mono text-[9px] font-bold bg-white/70 dark:bg-black/30 border border-current/20">${escapeHtml(r)}</span>`).join("") +
             `</div>`
           : "";
+        const isAdminOrSubOverride = Boolean(
+          contextMode === "inspector" &&
+          reqId &&
+          currentUser &&
+          (currentUser.accessLevel === "Administrator" || currentUser.accessLevel === "Sub-Administrator") &&
+          normalizeLifecycleStatus(currentUser.status) !== "SUSPENDED"
+        );
+        const adminOverrideBarHtml = isAdminOrSubOverride
+          ? `<div class="pt-1.5 mt-1 border-t border-current/15 flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-[9px] font-semibold opacity-75">Admin Override:</span>
+              ${matchStatus === "MATCHED"
+                ? `<button type="button" onclick="adminOverrideAttachmentMatchInInspector('${escapeHtml(reqId)}', 'WRONG_ATTACHMENT')" class="px-2 py-0.5 rounded bg-red-600/15 hover:bg-red-600/25 text-red-700 dark:text-red-300 border border-red-500/40 text-[9px] font-bold cursor-pointer transition-colors">⚠ Tag Wrong Attachment</button>`
+                : `<button type="button" onclick="adminOverrideAttachmentMatchInInspector('${escapeHtml(reqId)}', 'MATCHED')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold shadow-sm cursor-pointer transition-colors">✓ Mark Verified (Clear Wrong Attachment)</button>`
+              }
+            </div>`
+          : "";
         accountMatchBannerHtml = `
           <div class="p-2 rounded-lg border text-[10px] space-y-0.5 ${bannerCls}">
             <div class="flex flex-wrap items-center justify-between gap-1 font-extrabold">
@@ -9602,6 +9645,7 @@ function ensureOneTimePaymentHeaders(sheet) {
             </div>
             ${data.matchExplanation ? `<div class="opacity-90">${escapeHtml(data.matchExplanation)}</div>` : ""}
             ${refsChips}
+            ${adminOverrideBarHtml}
           </div>
         `;
       }
@@ -9627,6 +9671,49 @@ function ensureOneTimePaymentHeaders(sheet) {
           ${data.notes ? `<div class="text-[10px] text-slate-500 dark:text-royal-300/75 italic">Note: ${escapeHtml(data.notes)}</div>` : ""}
         </div>
       `;
+    }
+
+    async function adminOverrideAttachmentMatchInInspector(reqId, targetStatus) {
+      const isAdminOrSub = currentUser && (currentUser.accessLevel === "Administrator" || currentUser.accessLevel === "Sub-Administrator") && normalizeLifecycleStatus(currentUser.status) !== "SUSPENDED";
+      if (!isAdminOrSub || !reqId) return;
+      const base = paymentRequests.find(r => r.requestId === reqId);
+      const item = base ? (paymentEditsOverrides[reqId] ? { ...base, ...paymentEditsOverrides[reqId] } : base) : null;
+      const prevAi = getExtractedSoaMap()[reqId] || item?.extractedBillData;
+      if (!prevAi) return;
+      const expectedBase = String(item?.accountNumber || "").split("_")[0].trim() || item?.accountNumber || "";
+      const adminLabel = currentUser?.fullName || currentUser?.username || "Administrator";
+      const stamp = new Date().toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+      const isMarkingVerified = targetStatus === "MATCHED";
+      const updated = {
+        ...prevAi,
+        primaryAccountNumber: (isMarkingVerified && (!prevAi.primaryAccountNumber || prevAi.primaryAccountNumber === "NOT ON BILL"))
+          ? expectedBase
+          : (prevAi.primaryAccountNumber || expectedBase),
+        accountMatchStatus: targetStatus,
+        matchedAccountRef: isMarkingVerified ? expectedBase : "",
+        wrongAttachmentTag: !isMarkingVerified,
+        matchExplanation: isMarkingVerified
+          ? `Admin Override: Verified matching attachment for ${expectedBase} by ${adminLabel} (${stamp}).`
+          : `Admin Override: Manually tagged Wrong Attachment for ${expectedBase} by ${adminLabel} (${stamp}).`,
+        sheetSynced: true
+      };
+      saveExtractedSoaForRequest(reqId, updated);
+      if (base) base.extractedBillData = updated;
+      const resBox = document.getElementById("inspectorFreeAiResultBox");
+      if (resBox) {
+        resBox.innerHTML = renderExtractedSoaGridHtml(updated, "inspector", reqId);
+      }
+      renderBillPaymentTable();
+      await writeExtractedSoaToGSheet(reqId, updated, {
+        accountNumber: item?.accountNumber || "",
+        site: item?.site || "",
+        biller: item?.biller || ""
+      });
+      showEditPayToast(
+        isMarkingVerified
+          ? `Admin override saved: ${reqId} marked as Verified Attachment & synced to Google Sheets!`
+          : `Admin override saved: ${reqId} tagged as Wrong Attachment & synced to Google Sheets!`
+      );
     }
 
     async function manualWriteExtractedSoaInInspector(reqId) {
@@ -10061,7 +10148,15 @@ function ensureOneTimePaymentHeaders(sheet) {
 
       const expectedDigits = expectedNorm.replace(/\D/g, "");
       const expectedDigitsNoZero = expectedDigits.replace(/^0+(?=\d)/, "");
-      const foldOcrLookalikes = (s) => s.replace(/[IL]/g, "1").replace(/O/g, "0");
+      const foldOcrLookalikes = (s) =>
+        s
+          .replace(/[IL|]/g, "1")
+          .replace(/[ODQ]/g, "0")
+          .replace(/A/g, "4")
+          .replace(/S/g, "5")
+          .replace(/B/g, "8")
+          .replace(/Z/g, "2")
+          .replace(/G/g, "6");
       const doesAccountRefMatch = (candidate) => {
         if (!expectedNorm) return false;
         const candNorm = normAlphaNumRef(candidate);
@@ -10070,7 +10165,8 @@ function ensureOneTimePaymentHeaders(sheet) {
         const candNoZero = candNorm.replace(/^0+(?=\d)/, "");
         const expNoZero = expectedNorm.replace(/^0+(?=\d)/, "");
         if (candNoZero.length >= 5 && candNoZero === expNoZero) return true;
-        // Safe OCR lookalike tolerance (I/L <-> 1, O <-> 0) for alphanumeric account codes like 02ICS-7182 vs 021CS-7182
+        // Safe OCR lookalike tolerance (I/L<->1, O/D/Q<->0, A<->4, S<->5, B<->8, Z<->2, G<->6)
+        // Handles AC42-1025-0003 vs ACA2-1025-0003 and 02ICS-7182 vs 021CS-7182
         if (candNorm.length === expectedNorm.length && candNorm.length >= 6 && foldOcrLookalikes(candNorm) === foldOcrLookalikes(expectedNorm)) {
           return true;
         }
@@ -10079,6 +10175,27 @@ function ensureOneTimePaymentHeaders(sheet) {
           if (candDigits === expectedDigits) return true;
           const candDigitsNoZero = candDigits.replace(/^0+(?=\d)/, "");
           if (candDigitsNoZero.length >= 6 && candDigitsNoZero === expectedDigitsNoZero) return true;
+        }
+        // Alphanumeric branch-prefix OCR tolerance (e.g. AC42-1122-0062 vs ACKD-1122-0062, A541-112-234 vs AbA1-112-234)
+        // Strict safety: only for alphanumeric accounts, exact trailing 6-7 digits, >=1 prefix char match, <=2 prefix OCR diffs
+        if (/[A-Z]/.test(expectedNorm) && candNorm.length === expectedNorm.length && candNorm.length >= 9) {
+          const tailLen = candNorm.length >= 11 ? 7 : 6;
+          const candTail = candNorm.slice(-tailLen);
+          const expTail = expectedNorm.slice(-tailLen);
+          if (candTail === expTail && /^\d+$/.test(expTail)) {
+            const candPrefix = candNorm.slice(0, -tailLen);
+            const expPrefix = expectedNorm.slice(0, -tailLen);
+            let prefixDiffs = 0;
+            let prefixMatches = 0;
+            for (let i = 0; i < expPrefix.length; i++) {
+              if (candPrefix[i] === expPrefix[i] || foldOcrLookalikes(candPrefix[i]) === foldOcrLookalikes(expPrefix[i])) {
+                prefixMatches++;
+              } else {
+                prefixDiffs++;
+              }
+            }
+            if (prefixMatches >= 1 && prefixDiffs <= 2) return true;
+          }
         }
         return false;
       };
