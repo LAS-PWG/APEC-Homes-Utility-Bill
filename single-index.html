@@ -1424,8 +1424,8 @@
 
           <div class="flex items-center justify-between pt-1">
             <label class="flex items-center space-x-2 cursor-pointer">
-              <input type="checkbox" checked class="w-4 h-4 rounded text-royal-600 focus:ring-royal-500 dark:bg-royal-950 border-slate-300 dark:border-royal-800 cursor-pointer">
-              <span class="text-xs text-slate-600 dark:text-royal-200/80">Remember session</span>
+              <input type="checkbox" id="rememberMeCheckbox" class="w-4 h-4 rounded text-royal-600 focus:ring-royal-500 dark:bg-royal-950 border-slate-300 dark:border-royal-800 cursor-pointer">
+              <span class="text-xs text-slate-600 dark:text-royal-200/80">Remember Me</span>
             </label>
           </div>
 
@@ -2885,11 +2885,11 @@ Submit and track your monthly utility payments directly through your account.</p
                   <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-royal-900 border-b border-slate-200 dark:border-royal-800 text-[11px] uppercase font-bold text-slate-600 dark:text-royal-300 tracking-wider shadow-sm">
                     <tr>
                       <th class="py-3 px-4 whitespace-nowrap">Request ID</th>
+                      <th class="py-3 px-4 whitespace-nowrap">Actions</th>
                       <th class="py-3 px-4 whitespace-nowrap">Requestor</th>
                       <th class="py-3 px-4 whitespace-nowrap">Month &amp; Type</th>
                       <th class="py-3 px-4">Account / Biller</th>
                       <th class="py-3 px-4 whitespace-nowrap">Due Date</th>
-                      <th class="py-3 px-4 whitespace-nowrap">Viber</th>
                       <th class="py-3 px-4">Attachment</th>
                       <th class="py-3 px-4 whitespace-nowrap">Status</th>
                       <th class="py-3 px-4 whitespace-nowrap">Date Submitted</th>
@@ -11499,14 +11499,30 @@ function ensureOneTimePaymentHeaders(sheet) {
             (timingFlag === "late" ? `<span class="inline-flex items-center gap-0.5 px-1 py-[1px] rounded text-[9px] font-bold leading-none bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" title="${lateTitle}"><i data-lucide="clock" class="w-2.5 h-2.5"></i><span>${lateLabel}</span></span>` : "") +
           `</div>`;
         }
+        const canTimelineMod = typeof canViewHistoricalTimeline === "function" && canViewHistoricalTimeline();
+        const canAcctHistMod = isAdminOrSub || hasUserPermission(currentUser, "REP_ACCOUNT_HISTORY");
+        const ledgerBtnsHtml = (canTimelineMod || canAcctHistMod) ? `
+          <div class="flex items-center gap-1 leading-none">
+            ${canTimelineMod ? `<button type="button" onclick="openHistoricalTimelineModal('${escapeHtml(normalizeAccountLookupKey(item.accountNumber))}')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-sans font-bold uppercase bg-rose-500/10 hover:bg-rose-600 text-rose-700 dark:text-rose-300 hover:text-white border border-rose-500/25 transition-colors cursor-pointer" title="Open Historical Payment Timeline & Lapsed Audit Ledger for this account"><i data-lucide="clock" class="w-2.5 h-2.5"></i><span>Timeline</span></button>` : ""}
+            ${canAcctHistMod ? `<button type="button" onclick="openAccountMonthlyHistoryModal('${escapeHtml(normalizeAccountKey(item.accountNumber))}')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-sans font-bold uppercase bg-teal-500/10 hover:bg-teal-600 text-teal-700 dark:text-teal-300 hover:text-white border border-teal-500/25 transition-colors cursor-pointer" title="Open 12-Month Payment History Ledger for this account"><i data-lucide="file-text" class="w-2.5 h-2.5"></i><span>12-Mo Ledger</span></button>` : ""}
+          </div>
+        ` : "";
         return `
           <tr class="hover:bg-blue-50/40 dark:hover:bg-[#1a1a1a] transition-colors">
             <td class="py-2 px-4 font-mono font-bold text-xs text-blue-600 dark:text-blue-400 whitespace-nowrap align-middle">
-              <button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="inline-flex items-center space-x-1.5 text-left hover:underline cursor-pointer group leading-tight" title="Click to open Request Inspector">
+              <button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="inline-flex items-center text-left hover:underline cursor-pointer leading-tight" title="Click Request ID to open Request Inspector">
                 <span>${escapeHtml(item.requestId)}</span>
-                <span class="px-1.5 py-0.5 rounded text-[9px] font-sans font-bold uppercase bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:bg-blue-500/20 transition-colors">${canEditPayBilling ? "Inspect / Edit" : "Inspect"}</span>
               </button>
               ${flagsHtml}
+            </td>
+            <td class="py-2 px-3 whitespace-nowrap align-middle">
+              <div class="flex flex-col items-start gap-1">
+                <button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-sans font-bold uppercase bg-blue-500/10 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white border border-blue-500/25 transition-colors cursor-pointer leading-tight" title="Open Request Inspector">
+                  <i data-lucide="eye" class="w-2.5 h-2.5"></i>
+                  <span>${canEditPayBilling ? "Inspect / Edit" : "Inspect"}</span>
+                </button>
+                ${ledgerBtnsHtml}
+              </div>
             </td>
             <td class="py-3 px-4">
               <div class="font-semibold text-slate-900 dark:text-white text-xs">${escapeHtml(item.requestorName)}</div>
@@ -11522,9 +11538,6 @@ function ensureOneTimePaymentHeaders(sheet) {
             <td class="py-3 px-4 whitespace-nowrap font-mono text-[11px] text-slate-600 dark:text-neutral-300">
               <div>${escapeHtml(item.dueDate)}</div>
               ${aiDueMismatchText ? `<div class="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 leading-tight mt-0.5" title="Actual Due Date read by AI from statement (${escapeHtml(aiDueMismatchText)}) differs from input due date (${escapeHtml(item.dueDate)})">${escapeHtml(aiDueMismatchText)}</div>` : ""}
-            </td>
-            <td class="py-3 px-4 whitespace-nowrap font-mono text-xs font-semibold text-slate-700 dark:text-neutral-200">
-              ${escapeHtml(item.viberNumber)}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
               ${canOpenPayLink && payHref ? `
@@ -14630,7 +14643,99 @@ function ensureOneTimePaymentHeaders(sheet) {
       }, 350);
     }
 
-    function completeLoginSuccess(user) {
+    const PORTAL_SESSION_STORAGE_KEY = "apechomes_portal_session_v1";
+
+    function sanitizePortalSessionUser(u) {
+      return {
+        userId: u.userId || "",
+        username: u.username || "",
+        firstName: u.firstName || "",
+        lastName: u.lastName || "",
+        fullName: u.fullName || `${u.firstName || ""} ${u.lastName || ""}`.trim() || u.username || "",
+        accessLevel: u.accessLevel || "Level 1",
+        permissions: normalizePermissionsList(u.permissions, u.accessLevel),
+        status: normalizeLifecycleStatus(u.status || "ACTIVE"),
+        email: u.email || "",
+        viberNumber: u.viberNumber || "",
+        site: u.site || ""
+      };
+    }
+
+    function savePortalSession(user, persistAcrossBrowserRestarts) {
+      try {
+        const payload = JSON.stringify({
+          user: sanitizePortalSessionUser(user),
+          rememberMe: Boolean(persistAcrossBrowserRestarts),
+          savedAt: Date.now()
+        });
+        if (persistAcrossBrowserRestarts) {
+          localStorage.setItem(PORTAL_SESSION_STORAGE_KEY, payload);
+          sessionStorage.removeItem(PORTAL_SESSION_STORAGE_KEY);
+        } else {
+          sessionStorage.setItem(PORTAL_SESSION_STORAGE_KEY, payload);
+          localStorage.removeItem(PORTAL_SESSION_STORAGE_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function clearPortalSession() {
+      try {
+        localStorage.removeItem(PORTAL_SESSION_STORAGE_KEY);
+        sessionStorage.removeItem(PORTAL_SESSION_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function restoreSavedPortalSession() {
+      try {
+        const fromSession = sessionStorage.getItem(PORTAL_SESSION_STORAGE_KEY);
+        const fromLocal = localStorage.getItem(PORTAL_SESSION_STORAGE_KEY);
+        const raw = fromSession || fromLocal;
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        const u = parsed && parsed.user;
+        if (!u || typeof u.username !== "string" || !u.username.trim() || typeof u.accessLevel !== "string") {
+          clearPortalSession();
+          return false;
+        }
+        const matched = userDatabase.find(
+          x => x.username.toLowerCase() === u.username.toLowerCase() ||
+               (x.userId && u.userId && x.userId.toLowerCase() === u.userId.toLowerCase())
+        );
+        if (matched) {
+          const liveSt = isPrimaryAdminAccount(matched.userId, matched.username)
+            ? "ACTIVE"
+            : normalizeLifecycleStatus(matched.status);
+          if (liveSt === "BANNED" || liveSt === "RETIRED" || isRetiredPasswordMarker(matched.currentPassword)) {
+            clearPortalSession();
+            return false;
+          }
+          currentUser = sanitizePortalSessionUser({
+            ...u,
+            accessLevel: matched.accessLevel,
+            permissions: normalizePermissionsList(matched.permissions, matched.accessLevel),
+            status: liveSt
+          });
+        } else {
+          const st = normalizeLifecycleStatus(u.status || "ACTIVE");
+          if (st === "BANNED" || st === "RETIRED") {
+            clearPortalSession();
+            return false;
+          }
+          currentUser = sanitizePortalSessionUser(u);
+        }
+        completeLoginSuccess(currentUser, { skipSave: true });
+        return true;
+      } catch (e) {
+        clearPortalSession();
+        return false;
+      }
+    }
+
+    function completeLoginSuccess(user, opts) {
+      if (!opts || !opts.skipSave) {
+        const rememberChecked = Boolean(document.getElementById("rememberMeCheckbox")?.checked);
+        savePortalSession(user, rememberChecked);
+      }
       document.getElementById("loginView").classList.add("hidden");
       document.getElementById("dashboardView").classList.remove("hidden");
       document.getElementById("userHeaderProfile").classList.remove("hidden");
@@ -14671,6 +14776,7 @@ function ensureOneTimePaymentHeaders(sheet) {
     }
 
     function handleLogout() {
+      clearPortalSession();
       currentUser = null;
       cancelPasswordChange();
       closeSelfChangePasswordModal();
@@ -14679,6 +14785,8 @@ function ensureOneTimePaymentHeaders(sheet) {
       document.getElementById("userHeaderProfile").classList.add("hidden");
       document.getElementById("usernameInput").value = "";
       document.getElementById("passwordInput").value = "";
+      const remCb = document.getElementById("rememberMeCheckbox");
+      if (remCb) remCb.checked = false;
       document.getElementById("loginSubmitBtn").disabled = false;
       document.getElementById("loginBtnText").innerText = "Sign In";
       document.getElementById("errorAlert").classList.add("hidden");
@@ -14853,6 +14961,8 @@ function ensureOneTimePaymentHeaders(sheet) {
                         currentUser.status = liveStatus;
                         currentUser.accessLevel = syncedSelf.accessLevel;
                         currentUser.permissions = nextPerms;
+                        const isPersistentSession = Boolean(localStorage.getItem(PORTAL_SESSION_STORAGE_KEY));
+                        savePortalSession(currentUser, isPersistentSession);
                         const isAdminOrSub = currentUser.accessLevel === "Administrator" || currentUser.accessLevel === "Sub-Administrator";
                         const payScopeSelect = document.getElementById("adminPaymentScopeSelect");
                         if (payScopeSelect && (isAdminOrSub || hasUserPermission(currentUser, "PS_VIEW_ALL"))) {
@@ -15945,8 +16055,33 @@ function ensureOneTimePaymentHeaders(sheet) {
         const data = computeAccountHistoryReportRows();
         const navList = data.filtered.length > 0 ? data.filtered : data.rows;
         const currentIdx = navList.findIndex(r => r.normKey === inspectHistoryAcctKey);
-        const activeRow = (currentIdx >= 0 ? navList[currentIdx] : null) || data.rows.find(r => r.normKey === inspectHistoryAcctKey);
-        if (!activeRow) return;
+        let activeRow = (currentIdx >= 0 ? navList[currentIdx] : null) || data.rows.find(r => r.normKey === inspectHistoryAcctKey);
+        if (!activeRow) {
+          const allMerged = paymentRequests.map(r => paymentEditsOverrides[r.requestId] ? { ...r, ...paymentEditsOverrides[r.requestId] } : r);
+          const matchedReqs = allMerged
+            .filter(r => normalizeAccountKey(r.accountNumber) === inspectHistoryAcctKey)
+            .sort((x, y) => (new Date(y.submittedAt).getTime() || 0) - (new Date(x.submittedAt).getTime() || 0));
+          const seedReq = matchedReqs[0];
+          if (!seedReq) return;
+          const cleanAcc = String(seedReq.accountNumber || inspectHistoryAcctKey).split("_")[0].trim();
+          const monthMap = {};
+          BILL_MONTH_NAMES.forEach(m => {
+            monthMap[m] = matchedReqs.find(r => String(r.billMonth || "").toLowerCase() === m.toLowerCase());
+          });
+          activeRow = {
+            biller: {
+              accountNumber: cleanAcc,
+              site: seedReq.site || "—",
+              billerName: seedReq.biller || "—",
+              utilityType: seedReq.billType === "Water" ? "Water" : "Power"
+            },
+            normKey: inspectHistoryAcctKey,
+            payeeName: seedReq.biller || "—",
+            filerNameOnly: seedReq.requestorName || "Unassigned",
+            acctReqs: matchedReqs,
+            monthMap
+          };
+        }
 
         const accEl = document.getElementById("acctHistModalAccNo");
         const utilEl = document.getElementById("acctHistModalUtilityBadge");
@@ -19182,7 +19317,39 @@ function ensureOneTimePaymentHeaders(sheet) {
         renderDueLapsedReport();
       }
       const all = window._lastDueLapsedAllRows || [];
-      return all.find(r => r.lookupKey === lookupKey) || null;
+      const found = all.find(r => r.lookupKey === lookupKey);
+      if (found) return found;
+      const allMerged = paymentRequests.map(r => paymentEditsOverrides[r.requestId] ? { ...r, ...paymentEditsOverrides[r.requestId] } : r);
+      const matchedReqs = allMerged.filter(r => normalizeAccountLookupKey(r.accountNumber) === lookupKey);
+      const matchedIr = (irRfpReqRecords || []).filter(ir => normalizeAccountLookupKey(ir.lookupKey || ir.accountNumber) === lookupKey);
+      const seedReq = matchedReqs[0];
+      if (!seedReq && matchedIr.length === 0) return null;
+      const cleanAcc = String(seedReq?.accountNumber || matchedIr[0]?.accountNumber || lookupKey).split("_")[0].trim();
+      const now = new Date();
+      return {
+        b: {
+          accountNumber: cleanAcc,
+          site: seedReq?.site || "—",
+          billerName: seedReq?.biller || "—",
+          utilityType: seedReq?.billType === "Water" ? "Water" : "Power"
+        },
+        lookupKey,
+        evalMonthName: seedReq?.billMonth || BILL_MONTH_NAMES[now.getMonth()],
+        evalYear: now.getFullYear(),
+        lastDue: seedReq?.dueDate || "—",
+        lastLabel: seedReq ? `${seedReq.billMonth} (${seedReq.requestId})` : "—",
+        expectedReleaseIso: "—",
+        expectedReleaseDay: null,
+        prevCycleReleaseLabel: "—",
+        projIso: "—",
+        dueDay: null,
+        missing: [],
+        isFulfilled: matchedReqs.some(r => !isCancelledOrRejectedStatus(r.status)),
+        fulfillmentBadge: seedReq ? String(seedReq.status || "PENDING").toUpperCase() : "UNFULFILLED",
+        fulfillmentDetail: seedReq ? `${seedReq.requestId} (${seedReq.billMonth})` : "Not yet submitted",
+        acctIr: matchedIr,
+        acctRbp: matchedReqs
+      };
     }
 
     function openHistoricalTimelineModal(lookupKey) {
@@ -19726,6 +19893,7 @@ function ensureOneTimePaymentHeaders(sheet) {
     // INITIALIZATION & PERIODIC AUTO-POLLING
     // ==========================================
     initTheme();
+    restoreSavedPortalSession();
     syncDatabaseFromGSheet();
     syncAnnouncementFromDoc(false);
     handleSyncBillersClick();
