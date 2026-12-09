@@ -12770,6 +12770,7 @@ function ensureOneTimePaymentHeaders(sheet) {
           } catch (aiErr) {}
         }
 
+        const LUT_PROCESS_STATUSES = new Set(["UNDER REVIEW", "WITH RFP", "CHEQUE REL", "PAID"]);
         const lutMap = {};
         if (lutRes && lutRes.ok) {
           try {
@@ -12786,6 +12787,7 @@ function ensureOneTimePaymentHeaders(sheet) {
                   if (!lReqId || !lReqId.toUpperCase().startsWith("REQ-")) continue;
                   const rawLutSt = lc[7]?.f || (lc[7]?.v ? String(lc[7].v) : "");
                   const cleanSt = String(rawLutSt).trim().toUpperCase();
+                  const hasFormulaError = Boolean(cleanSt && (cleanSt.startsWith("#") || cleanSt === "LOADING..."));
                   const lStatus = (
                     !cleanSt ||
                     cleanSt.startsWith("#") ||
@@ -12800,9 +12802,14 @@ function ensureOneTimePaymentHeaders(sheet) {
                   const lRfp = lc[8]?.f || (lc[8]?.v ? String(lc[8].v).trim() : "");
                   const lCv = lc[9]?.f || (lc[9]?.v ? String(lc[9].v).trim() : "");
                   const lPayDate = lc[10]?.f || (lc[10]?.v ? String(lc[10].v).trim() : "");
-                  if (lStatus || lRfp || lCv || lPayDate) {
-                    lutMap[lReqId] = { status: lStatus, rfp: lRfp, cv: lCv, payDate: lPayDate };
-                  }
+                  lutMap[lReqId] = {
+                    existsInLut: true,
+                    status: lStatus,
+                    rfp: lRfp,
+                    cv: lCv,
+                    payDate: lPayDate,
+                    hasFormulaError
+                  };
                 }
               }
             }
@@ -12825,28 +12832,40 @@ function ensureOneTimePaymentHeaders(sheet) {
                 const col10 = c[10]?.v ? String(c[10].v).trim() : "";
                 const col11 = c[11]?.v ? String(c[11].v).trim() : "";
                 const isNoFileDuplicate = col10.toLowerCase() === "no file attached" && col11.toLowerCase() === "no file attached";
-                const rbpStatus = (c[12]?.v ? String(c[12].v).trim() : "PENDING").toUpperCase();
+                const rbpStatus = (c[12]?.v ? String(c[12].v).trim() : "PENDING").toUpperCase() || "PENDING";
                 const lutEntry = lutMap[reqId];
-                const effectiveStatus = (lutEntry && lutEntry.status) ? lutEntry.status : rbpStatus;
+                // Original rule: if the REQ-* exists in LUT_RBP_Status and its process status (Col H) is cleanly empty
+                // (not a temporary #N/A/#REF!/Loading... formula error), revert any process-driven status
+                // (UNDER REVIEW, WITH RFP, CHEQUE REL, PAID) back to PENDING while preserving manual admin statuses (e.g. REJECTED/CANCEL).
+                const shouldRevertToPending = Boolean(
+                  lutEntry &&
+                  lutEntry.existsInLut &&
+                  !lutEntry.status &&
+                  !lutEntry.hasFormulaError &&
+                  LUT_PROCESS_STATUSES.has(rbpStatus)
+                );
+                const effectiveStatus = (lutEntry && lutEntry.status)
+                  ? lutEntry.status
+                  : (shouldRevertToPending ? "PENDING" : rbpStatus);
 
-                // Auto-writeback: if LUT_RBP_Status Col H has a newer/different status than Request Bill Payments Col M,
-                // sync it back to Request Bill Payments Col M automatically
-                if (lutEntry && lutEntry.status && lutEntry.status !== rbpStatus) {
-                  const syncKey = `lut_rbp_synced_${reqId}_${lutEntry.status}`;
-                  if (!sessionStorage.getItem(syncKey)) {
-                    sessionStorage.setItem(syncKey, "1");
+                // Auto-writeback: sync LUT_RBP_Status Col H status (or revert back to PENDING if cleared in LUT_RBP_Status)
+                // back to Request Bill Payments Col M automatically.
+                if ((Boolean(lutEntry && lutEntry.status) || shouldRevertToPending) && effectiveStatus !== rbpStatus) {
+                  const syncKey = `lut_rbp_last_sync_${reqId}`;
+                  if (sessionStorage.getItem(syncKey) !== effectiveStatus) {
+                    sessionStorage.setItem(syncKey, effectiveStatus);
                     if (PAYMENT_SCRIPT_URL && !PAYMENT_SCRIPT_URL.includes("YOUR_PAYMENT_SCRIPT_URL_HERE")) {
                       fetch(PAYMENT_SCRIPT_URL, {
                         method: "POST",
                         mode: "no-cors",
                         headers: { "Content-Type": "text/plain;charset=utf-8" },
-                        body: JSON.stringify({ action: "updateStatus", requestId: reqId, status: lutEntry.status })
+                        body: JSON.stringify({ action: "updateStatus", requestId: reqId, status: effectiveStatus })
                       }).catch(() => {});
                     }
                     fetch("/api/bill-payment/update-status", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ requestId: reqId, status: lutEntry.status })
+                      body: JSON.stringify({ requestId: reqId, status: effectiveStatus })
                     }).catch(() => {});
                   }
                 }
