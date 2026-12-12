@@ -1142,23 +1142,23 @@
             <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-100 dark:border-[#262626] mb-1">
               Static Deployment Packages (v3.6.0)
             </div>
-            <a href="./apechomes-portal-github-pages.zip?v=3.6.0" download="apechomes-portal-github-pages.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-github-pages.zip?v=3.6.0" download="apechomes-bill-submission-github-pages.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
               <span>1. GitHub Pages Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-blue-500"></i>
             </a>
-            <a href="./apechomes-portal-netlify.zip?v=3.6.0" download="apechomes-portal-netlify.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-netlify.zip?v=3.6.0" download="apechomes-bill-submission-netlify.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors">
               <span>2. Netlify Drop Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i>
             </a>
-            <a href="./apechomes-portal-hosting-ready.zip?v=3.6.0" download="apechomes-portal-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-indigo-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.6.0" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-indigo-50 dark:hover:bg-[#242424] transition-colors">
               <span>3. Universal Hosting Ready (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-500"></i>
             </a>
-            <a href="./apechomes-portal-google-sites.zip?v=3.6.0" download="apechomes-portal-google-sites.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-amber-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-google-sites.zip?v=3.6.0" download="apechomes-bill-submission-google-sites.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-amber-50 dark:hover:bg-[#242424] transition-colors">
               <span>4. Google Sites Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-amber-500"></i>
             </a>
-            <a href="./apechomes-utility-portal-source.zip?v=3.6.0" download="apechomes-utility-portal-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-source.zip?v=3.6.0" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
               <span>5. Full Source Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-purple-500"></i>
             </a>
@@ -2840,6 +2840,18 @@ Submit and track your monthly utility payments directly through your account.</p
                     </select>
                   </div>
 
+                  <!-- Admin / Mod Wrong Attachments Filter Toggle -->
+                  <button
+                    type="button"
+                    id="paymentWrongAttachmentFilterBtn"
+                    onclick="togglePaymentWrongAttachmentFilter()"
+                    class="hidden inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex-shrink-0 bg-white dark:bg-[#121212] text-slate-600 dark:text-neutral-300 border-slate-200 dark:border-[#2e2e2e]"
+                    title="Admin/Mod Filter: Show only requests tagged as Wrong Attachment"
+                  >
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                    <span id="paymentWrongAttachmentFilterLabel">Wrong Attachments (0)</span>
+                  </button>
+
                   <!-- Admin / Group Scope Filter -->
                   <div id="adminPaymentScopeWrapper" class="hidden items-center space-x-1.5 flex-shrink-0">
                     <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-neutral-400 whitespace-nowrap">Scope</label>
@@ -4172,16 +4184,17 @@ Submit and track your monthly utility payments directly through your account.</p
 
   </main>
 
-  <!-- MODAL: DUPLICATE / SAME-MONTH BILL PAYMENT FILING CONFIRMATION -->
-  <div id="rbpDuplicateConfirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-    <div class="w-full max-w-xl rounded-2xl bg-white dark:bg-[#161616] border border-amber-500/40 shadow-2xl overflow-hidden">
+  <!-- MODAL: DUPLICATE / SAME-MONTH BILL PAYMENT FILING CONFIRMATION (2-STEP SAFEGUARD) -->
+  <div id="rbpDuplicateConfirmModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+    <!-- STEP 1: Initial Same-Month Confirmation -->
+    <div id="rbpDupStep1Panel" class="w-full max-w-xl rounded-2xl bg-white dark:bg-[#161616] border border-amber-500/40 shadow-2xl overflow-hidden">
       <div class="px-5 py-4 bg-amber-500/10 border-b border-amber-500/25 flex items-start justify-between gap-3">
         <div class="flex items-start space-x-2.5">
           <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
             <i data-lucide="alert-triangle" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Existing Entry Detected — Confirm Same-Month Filing</h3>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Existing Entry Detected — Confirm Same-Month Filing (Step 1 of 2)</h3>
             <p id="rbpDupModalSubtitle" class="text-xs text-slate-600 dark:text-neutral-300 mt-0.5"></p>
           </div>
         </div>
@@ -4202,9 +4215,103 @@ Submit and track your monthly utility payments directly through your account.</p
         <button type="button" onclick="closeRbpDuplicateConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-[#262626] hover:bg-slate-300 dark:hover:bg-[#333333] text-slate-800 dark:text-neutral-200 cursor-pointer">
           Cancel &amp; Review
         </button>
-        <button type="button" onclick="confirmProceedDuplicateBillPayment()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow cursor-pointer">
+        <button type="button" onclick="advanceToRbpDuplicateStep2()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow cursor-pointer">
           Yes, Proceed &amp; File Same Month
         </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Account Ledger + Randomized Case-Sensitive Safeguard -->
+    <div id="rbpDupStep2Panel" class="hidden w-full max-w-3xl rounded-2xl bg-white dark:bg-[#161616] border-2 border-red-500/60 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 bg-red-600/15 border-b border-red-500/35 flex items-start justify-between gap-3">
+        <div class="flex items-start space-x-2.5">
+          <div class="w-9 h-9 rounded-xl bg-red-600/20 text-red-600 dark:text-red-400 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-red-700 dark:text-red-300 uppercase tracking-wide">Final Double-Filing Safeguard — Review Account Ledger (Step 2 of 2)</h3>
+            <p id="rbpDupStep2Subtitle" class="text-xs text-slate-700 dark:text-neutral-300 mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeRbpDuplicateConfirmModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Existing Account Ledger -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <p id="rbpDupStep2LedgerTitle" class="text-xs font-bold text-slate-800 dark:text-neutral-200 uppercase tracking-wide">Existing Account Ledger</p>
+            <span class="text-[10px] font-semibold text-red-600 dark:text-red-400">Highlighted rows match your selected month / due cycle</span>
+          </div>
+          <div class="max-h-52 overflow-auto rounded-xl border border-slate-200 dark:border-[#2e2e2e] bg-slate-50 dark:bg-[#121212]">
+            <table class="w-full text-left text-[11px] border-collapse">
+              <thead class="sticky top-0 bg-slate-100 dark:bg-[#1e1e1e] text-[10px] uppercase font-bold text-slate-600 dark:text-neutral-300 border-b border-slate-200 dark:border-[#2e2e2e]">
+                <tr>
+                  <th class="py-2 px-2.5 whitespace-nowrap">Source</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap">Ref / ID</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap">Bill Month</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap">Due Date</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap">Amount</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap">Status</th>
+                  <th class="py-2 px-2.5">Details</th>
+                </tr>
+              </thead>
+              <tbody id="rbpDupStep2LedgerBody" class="divide-y divide-slate-200/70 dark:divide-[#242424]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Strong Warning & Randomized Case-Sensitive Input -->
+        <div class="p-4 rounded-xl bg-red-500/10 border border-red-500/35 space-y-2.5">
+          <p class="text-xs font-extrabold text-red-700 dark:text-red-300">
+            WARNING: Are you sure you want to file on an existing request?
+          </p>
+          <p class="text-xs text-slate-700 dark:text-neutral-200">
+            If yes, please type the exact phrase below (<strong class="text-red-700 dark:text-red-300">strictly case-sensitive</strong>):
+          </p>
+          <div
+            id="rbpDupChallengePhraseBox"
+            oncopy="return false"
+            class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#0f0f0f] border-2 border-dashed border-red-500/50 font-mono text-sm font-bold tracking-wide text-slate-900 dark:text-white select-none"
+          ></div>
+          <input
+            type="text"
+            id="rbpDupChallengeInput"
+            oninput="validateRbpDuplicateChallengeInput()"
+            onpaste="return false"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Type the exact case-sensitive phrase shown above..."
+            class="w-full px-3.5 py-2.5 rounded-xl font-mono text-xs bg-white dark:bg-[#121212] border border-red-400/60 dark:border-red-500/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-500/40"
+          />
+          <div id="rbpDupChallengeFeedback" class="text-[11px] font-semibold text-slate-500 dark:text-neutral-400">
+            Type the exact capitalization shown above to unlock submission (paste disabled).
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-[#1a1a1a] border-t border-slate-200 dark:border-[#262626] flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="backToRbpDuplicateStep1()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-[#262626] hover:bg-slate-300 dark:hover:bg-[#333333] text-slate-800 dark:text-neutral-200 cursor-pointer">
+          &larr; Back
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeRbpDuplicateConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-[#262626] hover:bg-slate-300 dark:hover:bg-[#333333] text-slate-800 dark:text-neutral-200 cursor-pointer">
+            Cancel &amp; Do Not File
+          </button>
+          <button
+            type="button"
+            id="rbpDupStep2ConfirmBtn"
+            disabled
+            onclick="confirmProceedDuplicateBillPayment()"
+            class="px-4 py-2 rounded-xl text-xs font-bold shadow transition-all bg-slate-300 dark:bg-[#2a2a2a] text-slate-500 dark:text-neutral-500 cursor-not-allowed"
+          >
+            Confirm &amp; Submit Duplicate
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -11053,11 +11160,110 @@ function ensureOneTimePaymentHeaders(sheet) {
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
+    let activeRbpDupContext = { plainAcc: "", month: "", dueDate: "", site: "", biller: "", matches: [], challengePhrase: "" };
+    let paymentWrongAttachmentOnly = false;
+
+    function togglePaymentWrongAttachmentFilter() {
+      paymentWrongAttachmentOnly = !paymentWrongAttachmentOnly;
+      renderBillPaymentTable();
+    }
+
+    function generateRandomCaseDuplicatePhrase() {
+      const base = "Yes I am sure. I want to file a duplicate.";
+      let hasUpper = false;
+      let hasLower = false;
+      const out = base.split("").map(ch => {
+        if (/[a-zA-Z]/.test(ch)) {
+          const upper = Math.random() < 0.5;
+          if (upper) hasUpper = true;
+          else hasLower = true;
+          return upper ? ch.toUpperCase() : ch.toLowerCase();
+        }
+        return ch;
+      });
+      if (!hasUpper || !hasLower) {
+        const idx = out.findIndex(c => /[a-zA-Z]/.test(c));
+        if (idx >= 0) out[idx] = hasUpper ? out[idx].toLowerCase() : out[idx].toUpperCase();
+      }
+      return out.join("");
+    }
+
+    function buildAccountLedgerForDuplicateGuard(plainAcc, matches) {
+      const lookupKey = normalizeAccountLookupKey(plainAcc);
+      if (!lookupKey) return [];
+      const conflictRefKeys = new Set(
+        (matches || []).map(m => `${m.source}|${m.refId}|${m.billMonth}|${m.year}`)
+      );
+      const parseSortTs = (dStr, yr, mIdx) => {
+        const s = String(dStr || "").trim();
+        if (s && s !== "—") {
+          const t = Date.parse(s);
+          if (!isNaN(t)) return t;
+        }
+        if (yr && mIdx !== undefined && mIdx >= 0) return new Date(yr, mIdx, 15).getTime();
+        return 0;
+      };
+      const rows = [];
+      const allMerged = (paymentRequests || []).map(r => paymentEditsOverrides[r.requestId] ? { ...r, ...paymentEditsOverrides[r.requestId] } : r);
+      for (const r of allMerged) {
+        if (normalizeAccountLookupKey(r.accountNumber) !== lookupKey) continue;
+        const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === String(r.billMonth || "").trim().toLowerCase());
+        const dParsed = r.dueDate ? Date.parse(r.dueDate) : NaN;
+        const sParsed = r.submittedAt ? Date.parse(r.submittedAt) : NaN;
+        const refYear = !isNaN(dParsed) ? new Date(dParsed).getFullYear() : (!isNaN(sParsed) ? new Date(sParsed).getFullYear() : new Date().getFullYear());
+        const key = `PORTAL|${r.requestId}|${r.billMonth || ""}|${refYear}`;
+        const isConflicting = conflictRefKeys.has(key) || (matches || []).some(m => m.source === "PORTAL" && m.refId === r.requestId);
+        rows.push({
+          source: "PORTAL",
+          refId: r.requestId,
+          billMonth: r.billMonth || "—",
+          year: refYear,
+          dueDate: r.dueDate || "—",
+          amount: "",
+          status: String(r.status || "PENDING").toUpperCase(),
+          detail: [r.requestorName, r.rfp ? `RFP: ${r.rfp}` : "", r.payDate ? `Paid: ${r.payDate}` : ""].filter(Boolean).join(" · "),
+          isConflicting,
+          sortTs: parseSortTs(r.dueDate || r.submittedAt, refYear, mIdx)
+        });
+      }
+      for (const ir of (irRfpReqRecords || [])) {
+        if (normalizeAccountLookupKey(ir.lookupKey || ir.accountNumber) !== lookupKey) continue;
+        const refId = ir.rfpNumber || ir.cvReference || `${ir.billMonth} ${ir.year}`;
+        const key = `TIMELINE|${refId}|${ir.billMonth}|${ir.year}`;
+        const isConflicting = conflictRefKeys.has(key);
+        rows.push({
+          source: "TIMELINE",
+          refId,
+          billMonth: ir.billMonth || "—",
+          year: ir.year || "",
+          dueDate: ir.dueDate || "—",
+          amount: ir.amount || "",
+          status: String(ir.status || (ir.rfpCancel ? "CANCELLED" : "RECORDED")).toUpperCase(),
+          detail: [ir.rfpNumber ? `RFP: ${ir.rfpNumber}` : "", ir.cvReference ? `CV: ${ir.cvReference}` : "", ir.paymentDate ? `Paid: ${ir.paymentDate}` : (ir.rfpDate ? `RFP Date: ${ir.rfpDate}` : "")].filter(Boolean).join(" · "),
+          isConflicting,
+          sortTs: parseSortTs(ir.dueDate || ir.paymentDate || ir.rfpDate, Number(ir.year), ir.monthIndex)
+        });
+      }
+      return rows.sort((a, b) => {
+        if (a.isConflicting !== b.isConflicting) return a.isConflicting ? -1 : 1;
+        return b.sortTs - a.sortTs;
+      });
+    }
+
     function openRbpDuplicateConfirmModal(plainAcc, month, matches) {
       const modal = document.getElementById("rbpDuplicateConfirmModal");
+      const step1 = document.getElementById("rbpDupStep1Panel");
+      const step2 = document.getElementById("rbpDupStep2Panel");
       const subEl = document.getElementById("rbpDupModalSubtitle");
       const listEl = document.getElementById("rbpDupModalMatchList");
       if (!modal) return;
+      const dueDate = document.getElementById("billReqDueDate")?.value || "";
+      const site = document.getElementById("billReqSelectedSiteVal")?.value || "";
+      const biller = document.getElementById("billReqSelectedBillerVal")?.value || "";
+      activeRbpDupContext = { plainAcc, month, dueDate, site, biller, matches: matches || [], challengePhrase: "" };
+
+      if (step1) step1.classList.remove("hidden");
+      if (step2) step2.classList.add("hidden");
       if (subEl) {
         subEl.innerHTML = `Account <strong class="font-mono">${escapeHtml(plainAcc)}</strong> already has ${matches.length === 1 ? "an entry" : `${matches.length} entries`} for <strong>${escapeHtml(month)}</strong> in your Timeline records.`;
       }
@@ -11082,11 +11288,118 @@ function ensureOneTimePaymentHeaders(sheet) {
       if (typeof lucide !== "undefined") lucide.createIcons();
     }
 
+    function advanceToRbpDuplicateStep2() {
+      const step1 = document.getElementById("rbpDupStep1Panel");
+      const step2 = document.getElementById("rbpDupStep2Panel");
+      const sub2 = document.getElementById("rbpDupStep2Subtitle");
+      const titleEl = document.getElementById("rbpDupStep2LedgerTitle");
+      const tbody = document.getElementById("rbpDupStep2LedgerBody");
+      const phraseBox = document.getElementById("rbpDupChallengePhraseBox");
+      const inputEl = document.getElementById("rbpDupChallengeInput");
+
+      const phrase = generateRandomCaseDuplicatePhrase();
+      activeRbpDupContext.challengePhrase = phrase;
+
+      if (sub2) {
+        const meta = [activeRbpDupContext.site, activeRbpDupContext.biller].filter(Boolean).join(" · ");
+        sub2.innerHTML = `Account <strong class="font-mono">${escapeHtml(activeRbpDupContext.plainAcc)}</strong>${meta ? ` (${escapeHtml(meta)})` : ""} — attempting to file <strong>${escapeHtml(activeRbpDupContext.month)}</strong> (Due: <span class="font-mono">${escapeHtml(activeRbpDupContext.dueDate || "—")}</span>).`;
+      }
+
+      const ledgerRows = buildAccountLedgerForDuplicateGuard(activeRbpDupContext.plainAcc, activeRbpDupContext.matches);
+      if (titleEl) {
+        titleEl.innerText = `Existing Account Ledger (${ledgerRows.length} record${ledgerRows.length === 1 ? "" : "s"})`;
+      }
+      if (tbody) {
+        if (ledgerRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400 italic">No ledger entries found.</td></tr>`;
+        } else {
+          tbody.innerHTML = ledgerRows.map(row => `
+            <tr class="${row.isConflicting ? "bg-red-500/12 dark:bg-red-950/40" : "hover:bg-slate-100/70 dark:hover:bg-[#1b1b1b]"}">
+              <td class="py-1.5 px-2.5 whitespace-nowrap">
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${row.source === "TIMELINE" ? "bg-rose-500/15 text-rose-700 dark:text-rose-300" : "bg-blue-500/15 text-blue-700 dark:text-blue-300"}">${row.source === "TIMELINE" ? "Timeline" : "Portal"}</span>
+                ${row.isConflicting ? `<span class="ml-1 px-1 py-0.5 rounded text-[8px] font-extrabold uppercase bg-red-600 text-white">SAME MONTH</span>` : ""}
+              </td>
+              <td class="py-1.5 px-2.5 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">${escapeHtml(row.refId)}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap font-semibold text-slate-800 dark:text-neutral-200">${escapeHtml(row.billMonth)} ${escapeHtml(String(row.year))}</td>
+              <td class="py-1.5 px-2.5 font-mono whitespace-nowrap text-slate-700 dark:text-neutral-300">${escapeHtml(row.dueDate)}</td>
+              <td class="py-1.5 px-2.5 font-mono whitespace-nowrap text-slate-700 dark:text-neutral-300">${escapeHtml(row.amount || "—")}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">${escapeHtml(row.status)}</span></td>
+              <td class="py-1.5 px-2.5 text-[10px] text-slate-500 dark:text-neutral-400">${escapeHtml(row.detail || "—")}</td>
+            </tr>
+          `).join("");
+        }
+      }
+
+      if (phraseBox) phraseBox.textContent = phrase;
+      if (inputEl) inputEl.value = "";
+      validateRbpDuplicateChallengeInput();
+
+      if (step1) step1.classList.add("hidden");
+      if (step2) step2.classList.remove("hidden");
+      if (typeof lucide !== "undefined") lucide.createIcons();
+      setTimeout(() => inputEl?.focus(), 60);
+    }
+
+    function backToRbpDuplicateStep1() {
+      const step1 = document.getElementById("rbpDupStep1Panel");
+      const step2 = document.getElementById("rbpDupStep2Panel");
+      const inputEl = document.getElementById("rbpDupChallengeInput");
+      if (inputEl) inputEl.value = "";
+      if (step2) step2.classList.add("hidden");
+      if (step1) step1.classList.remove("hidden");
+    }
+
+    function validateRbpDuplicateChallengeInput() {
+      const inputEl = document.getElementById("rbpDupChallengeInput");
+      const feedbackEl = document.getElementById("rbpDupChallengeFeedback");
+      const confirmBtn = document.getElementById("rbpDupStep2ConfirmBtn");
+      const expected = activeRbpDupContext.challengePhrase || "";
+      const typed = inputEl ? inputEl.value : "";
+      const isExactMatch = Boolean(expected && typed === expected);
+
+      if (confirmBtn) {
+        confirmBtn.disabled = !isExactMatch;
+        confirmBtn.className = isExactMatch
+          ? "px-4 py-2 rounded-xl text-xs font-bold shadow transition-all bg-red-600 hover:bg-red-700 text-white cursor-pointer"
+          : "px-4 py-2 rounded-xl text-xs font-bold shadow transition-all bg-slate-300 dark:bg-[#2a2a2a] text-slate-500 dark:text-neutral-500 cursor-not-allowed";
+      }
+      if (inputEl) {
+        inputEl.classList.toggle("border-emerald-500", isExactMatch);
+        inputEl.classList.toggle("border-red-400/60", !isExactMatch);
+      }
+      if (feedbackEl) {
+        if (!typed) {
+          feedbackEl.className = "text-[11px] font-semibold text-slate-500 dark:text-neutral-400";
+          feedbackEl.textContent = "Type the exact capitalization shown above to unlock submission (paste disabled).";
+        } else if (isExactMatch) {
+          feedbackEl.className = "text-[11px] font-semibold text-emerald-600 dark:text-emerald-400";
+          feedbackEl.textContent = "✓ Exact case-sensitive match confirmed — submission unlocked.";
+        } else if (typed.toLowerCase() === expected.toLowerCase()) {
+          feedbackEl.className = "text-[11px] font-semibold text-amber-600 dark:text-amber-400";
+          feedbackEl.textContent = "Capitalization does not match — check uppercase and lowercase letters carefully (case-sensitive).";
+        } else {
+          feedbackEl.className = "text-[11px] font-semibold text-red-600 dark:text-red-400";
+          feedbackEl.textContent = "Phrase does not match yet (strictly case-sensitive).";
+        }
+      }
+    }
+
     function closeRbpDuplicateConfirmModal() {
       document.getElementById("rbpDuplicateConfirmModal")?.classList.add("hidden");
+      document.getElementById("rbpDupStep1Panel")?.classList.remove("hidden");
+      document.getElementById("rbpDupStep2Panel")?.classList.add("hidden");
+      const inputEl = document.getElementById("rbpDupChallengeInput");
+      if (inputEl) inputEl.value = "";
+      activeRbpDupContext.challengePhrase = "";
     }
 
     function confirmProceedDuplicateBillPayment() {
+      const inputEl = document.getElementById("rbpDupChallengeInput");
+      const typed = inputEl ? inputEl.value : "";
+      if (!activeRbpDupContext.challengePhrase || typed !== activeRbpDupContext.challengePhrase) {
+        validateRbpDuplicateChallengeInput();
+        return;
+      }
       closeRbpDuplicateConfirmModal();
       handleBillPaymentSubmit(null, true);
     }
@@ -11520,6 +11833,34 @@ function ensureOneTimePaymentHeaders(sheet) {
         );
       }
 
+      const canFilterWrongAtt = isAdminOrSub || canViewPayAiResults || canTriggerPayAi || canUpdatePayStatus || canEditPayBilling;
+      const isWrongAttachmentItem = (r) => {
+        const rawRowAi = getExtractedSoaForRequest(r.requestId) || r.extractedBillData;
+        return Boolean(
+          rawRowAi?.wrongAttachmentTag || String(rawRowAi?.accountMatchStatus || "").toUpperCase() === "WRONG_ATTACHMENT"
+        );
+      };
+      const wrongAttCount = list.filter(isWrongAttachmentItem).length;
+      const wrongAttBtn = document.getElementById("paymentWrongAttachmentFilterBtn");
+      const wrongAttLabel = document.getElementById("paymentWrongAttachmentFilterLabel");
+      if (wrongAttBtn) {
+        if (!canFilterWrongAtt) {
+          paymentWrongAttachmentOnly = false;
+          wrongAttBtn.classList.add("hidden");
+        } else {
+          wrongAttBtn.classList.remove("hidden");
+          if (wrongAttLabel) wrongAttLabel.innerText = `Wrong Attachments (${wrongAttCount})`;
+          wrongAttBtn.className = paymentWrongAttachmentOnly
+            ? "inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex-shrink-0 bg-red-600 text-white border-red-600 shadow-sm shadow-red-600/25"
+            : (wrongAttCount > 0
+                ? "inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex-shrink-0 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 border-red-500/35"
+                : "inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer flex-shrink-0 bg-white dark:bg-[#121212] hover:bg-slate-100 dark:hover:bg-[#1f1f1f] text-slate-600 dark:text-neutral-300 border-slate-200 dark:border-[#2e2e2e]");
+        }
+      }
+      if (paymentWrongAttachmentOnly && canFilterWrongAtt) {
+        list = list.filter(isWrongAttachmentItem);
+      }
+
       list.sort((a, b) => parseSubmittedTime(b.submittedAt) - parseSubmittedTime(a.submittedAt));
 
       if (countBadge) {
@@ -11530,7 +11871,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         tbody.innerHTML = `
           <tr>
             <td colspan="9" class="py-10 text-center text-slate-400 dark:text-neutral-500 italic">
-              ${query || (statusFilter && statusFilter !== "All") ? "No payment requests match your search and filter criteria." : (canViewAllPay ? "No payment requests found." : "No payment requests found for your User ID (" + (currentUser?.userId || "") + ").")}
+              ${paymentWrongAttachmentOnly ? `No requests tagged as Wrong Attachment match your current filters. <button type="button" onclick="togglePaymentWrongAttachmentFilter()" class="ml-2 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white not-italic text-[11px] font-bold cursor-pointer">Clear Filter</button>` : (query || (statusFilter && statusFilter !== "All") ? "No payment requests match your search and filter criteria." : (canViewAllPay ? "No payment requests found." : "No payment requests found for your User ID (" + (currentUser?.userId || "") + ")."))}
             </td>
           </tr>
         `;

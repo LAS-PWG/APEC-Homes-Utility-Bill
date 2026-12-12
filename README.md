@@ -30,8 +30,8 @@ This package is pre-configured and ready for 1-click static deployment on **GitH
 ---
 
 ## Deployment Option 1: GitHub Pages
-1. Create or open your GitHub repository (e.g., `apechomes-utility-portal`).
-2. Extract `apechomes-portal-github-pages.zip` and commit/push all files to your repository's `main` branch root (`/`).
+1. Create or open your GitHub repository (e.g., `apechomes-bill-submission`).
+2. Extract `apechomes-bill-submission-github-pages.zip` and commit/push all files to your repository's `main` branch root (`/`).
 3. In your GitHub repo, go to **Settings** -> **Pages**.
 4. Under **Build and deployment** -> **Source**, select `Deploy from a branch`, choose branch `main` and folder `/(root)`, then click **Save**.
 5. Your portal will be live at `https://<your-username>.github.io/<repo-name>/`.
@@ -40,7 +40,7 @@ This package is pre-configured and ready for 1-click static deployment on **GitH
 
 ## Deployment Option 2: Netlify (Drag & Drop)
 1. Go to https://app.netlify.com/drop.
-2. Unzip `apechomes-portal-netlify.zip` and drag the extracted folder directly into the upload box.
+2. Unzip `apechomes-bill-submission-netlify.zip` and drag the extracted folder directly into the upload box.
 3. Your portal will be live immediately with automatic HTTPS.
 
 ---
