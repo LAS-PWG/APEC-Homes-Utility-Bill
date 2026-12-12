@@ -12,9 +12,7 @@ This package is pre-configured and ready for 1-click static deployment on **GitH
   6. **One-Time Bill Payment & Status (`EXP_ONETIME_PAYMENT` / Module 5)** (strict JPEG/PNG/PDF upload validation, sequential 3-file Google Drive uploads via `uploadOneTimeFile`, verified Google Sheet row write to `"One Time Bill Payments"`, lossless reading of existing & manual GSheet rows, separated `RFP No.` and `RFP Date` columns, and clickable attachments for authorized moderators)
   7. **Admin Actions & System Setup (4-Module Filtered Layout)** (`1. Regular Bill & Enrollment`, `2. One-Time Bill Payment`, `3. Free AI Statement Reader`, `4. Users & Biller Accounts`) plus User Management (SHA-256 passwords & `[MODS:...]` RBAC) and Account Management (`Billers` / `FILEDBY`)
   8. **Live-Synced Reports** (User Activity Report with Wrong Attachments & One-Time Payments metrics/filters, Account History 12-Month Matrix with `WRONG ATT` badges/filter, Due & Lapsed Tracker, Historical Payment Timeline modal, automatic live Google Sheets refresh on tab open + manual Refresh buttons, and 1-click CSV exports)
-- `404.html`: SPA fallback route for GitHub Pages.
-- `single-index.html`, `github-pages-index.html`, `netlify-index.html`, `hosting-ready-index.html`: Identical standalone copies of the portal build.
-- `google-sites-embed.html`: Self-contained single-file build ready for Google Sites `Embed Code` paste.
+- `404.html`: SPA fallback route for GitHub Pages (identical standalone copy of `index.html`).
 - `_redirects`: SPA rewrite rule (`/* /index.html 200`) for Netlify.
 - `netlify.toml`: Zero-config build & redirect rules for Netlify.
 - `vercel.json`: Clean URL & rewrite rules for Vercel.
@@ -31,16 +29,16 @@ This package is pre-configured and ready for 1-click static deployment on **GitH
 
 ## Deployment Option 1: GitHub Pages
 1. Create or open your GitHub repository (e.g., `apechomes-bill-submission`).
-2. Extract `apechomes-bill-submission-github-pages.zip` and commit/push all files to your repository's `main` branch root (`/`).
+2. Extract `apechomes-bill-submission-hosting-ready.zip` and commit/push all files to your repository's `main` branch root (`/`).
 3. In your GitHub repo, go to **Settings** -> **Pages**.
 4. Under **Build and deployment** -> **Source**, select `Deploy from a branch`, choose branch `main` and folder `/(root)`, then click **Save**.
 5. Your portal will be live at `https://<your-username>.github.io/<repo-name>/`.
 
 ---
 
-## Deployment Option 2: Netlify (Drag & Drop)
-1. Go to https://app.netlify.com/drop.
-2. Unzip `apechomes-bill-submission-netlify.zip` and drag the extracted folder directly into the upload box.
+## Deployment Option 2: Netlify / Universal Static Hosting / Google Sites
+1. Go to https://app.netlify.com/drop (or your static host / Vercel / Google Sites).
+2. Unzip `apechomes-bill-submission-hosting-ready.zip` and drag the extracted folder directly into the upload box (or paste `index.html` into Google Sites `Embed Code`).
 3. Your portal will be live immediately with automatic HTTPS.
 
 ---
