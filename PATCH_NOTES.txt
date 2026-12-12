@@ -6,6 +6,21 @@ Note: This file is bundled in all deployment packages (GitHub Pages, Netlify,
 Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release.
 
 --------------------------------------------------------------------------------
+[v3.6.1] - 2026-12-12 — Free-Tier AI Bill Reader Speed & Zero-Assumption Hit-Rate Upgrade, Newest-First Batch Auto-Scan, & Dummy Seed Cleanup
+--------------------------------------------------------------------------------
+1. Server-Side Gemini AI Bill Reader Speed & 2-Pass High-Res Escalation (`server.ts`, ₱0.00 Free Tier):
+   - Switched Pass-1 PDF rasterization from uncompressed 180 DPI `png16m` (6 pages) to fast 150 DPI JPEG (`-sDEVICE=jpeg -dJPEGQ=85`, up to 4 pages) with thinking OFF — preserving flattened-pixel hit-rate gains on CamScanner/phone PDFs while cutting payload size by ~75–85%.
+   - Added automatic quota-checked Pass-2 escalation (220 DPI PNG up to 6 pages + `ThinkingLevel.LOW`) strictly when Pass 1 misses core printed fields (`totalAmount`, `dueDate` without duration/disconnection fallback, or customer account reference), merging only concrete Pass-2 reads (zero assumptions).
+2. Browser / Static OCR Engine Upgrade (`public/single-index.html`, ₱0.00 Free Tier):
+   - Added persistent reusable `Tesseract.createWorker("eng")` singleton (`S1`), fast `lh3` CDN image fetch ahead of Apps Script relay for direct image files (`S5`), landscape orientation ordering fix `[90, 270, 0, 180]` (`S6`), temporary in-memory OCR-only grayscale + percentile contrast normalization (`H1`, original Drive files untouched), PDF.js visual Y/X row-column sorting (`H2`), multi-page early-stop once `CLEAR` + account matched (`H3`), and `PSM 6` → `PSM 11` sparse-text fallback (`H5`).
+3. Newest-First Batch AI Auto-Scan & Smart Pacing (`src/App.tsx` & `public/single-index.html`):
+   - Switched Batch Auto-Scan queue ordering from Earliest → Newest to **Newest → Earliest** so newly submitted bills are always processed first.
+   - Replaced blind post-request `5500ms` sleeps with elapsed-time pacing (`Math.max(250, 5200 - elapsedMs)`) for server Gemini (< 12 RPM) and `200ms` UI-yield delay for 100% local browser OCR on static hosts.
+4. Code & Placeholder Cleanup + Standing Guardrail:
+   - Removed hardcoded dummy/test seed users and plain-text default passwords (`user1`, `user_lvl2`–`user_lvl10`, `finance1`, `mgr_site`, dummy `SubAdmin`, and the `ORT-SubAdmin-00` re-ID patch) from `src/services/userDatabase.ts` and `public/single-index.html` (retaining only primary admin offline safety seeds `Admin` & `LSarmiento` with `ENC$` SHA-256 hashes).
+   - Replaced hardcoded `U1` / `user1` / `Level 1` static header placeholders with `—`, deleted leftover scratch asset `public/assets/aistudio/image_d95d80c2.png`, and added Rule #10 (Proactively Flag Cleanup Candidates) to `ANTIGRAVITY.md` and `.agent/rules/antigravity.md`.
+
+--------------------------------------------------------------------------------
 [v3.5.0] - 2026-11-26 — Strict Verified One-Time Bill Payment Upload & Sheet Write Flow, Lossless Existing Row Sync, & Live v3.5.0-otp-strict Webhook Default
 --------------------------------------------------------------------------------
 1. Updated Default Unified Apps Script Webhook to Live v3.5.0-otp-strict Deployment:
