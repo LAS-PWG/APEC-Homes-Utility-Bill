@@ -11833,9 +11833,10 @@ function ensureOneTimePaymentHeaders(sheet) {
         );
       }
 
+      const savedAiMap = getExtractedSoaMap();
       const canFilterWrongAtt = isAdminOrSub || canViewPayAiResults || canTriggerPayAi || canUpdatePayStatus || canEditPayBilling;
       const isWrongAttachmentItem = (r) => {
-        const rawRowAi = getExtractedSoaForRequest(r.requestId) || r.extractedBillData;
+        const rawRowAi = r.extractedBillData || savedAiMap[r.requestId] || null;
         return Boolean(
           rawRowAi?.wrongAttachmentTag || String(rawRowAi?.accountMatchStatus || "").toUpperCase() === "WRONG_ATTACHMENT"
         );
@@ -11971,7 +11972,6 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
         return count;
       };
-      const savedAiMap = getExtractedSoaMap();
       const allMergedRequests = paymentRequests.map(r => paymentEditsOverrides[r.requestId] ? { ...r, ...paymentEditsOverrides[r.requestId] } : r);
       const getDupKey = (r) => {
         const acc = normalizeRawAccountKey(r.accountNumber || "");
