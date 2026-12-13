@@ -505,15 +505,21 @@
       color: #ffffff !important;
       border: 1.5px solid rgba(254, 240, 138, 0.85) !important;
     }
-    .theme-christmas .bg-blue-500\/10,
-    .theme-christmas .bg-royal-500\/10,
+    .theme-christmas .bg-blue-500\/10.w-10.h-10,
+    .theme-christmas .bg-blue-500\/10.w-9.h-9,
+    .theme-christmas .bg-blue-500\/10.w-8.h-8,
+    .theme-christmas .bg-royal-500\/10.w-10.h-10,
+    .theme-christmas .bg-royal-500\/10.w-8.h-8,
     .theme-christmas .bg-blue-600.w-9.h-9 {
       background: linear-gradient(135deg, #e11d48 0%, #dc2626 55%, #f59e0b 100%) !important;
       box-shadow: 0 6px 16px rgba(225, 29, 72, 0.38) !important;
       color: #ffffff !important;
     }
-    .theme-christmas .bg-blue-500\/10 svg,
-    .theme-christmas .bg-royal-500\/10 svg { color: #ffffff !important; }
+    .theme-christmas .bg-blue-500\/10.w-10.h-10 svg,
+    .theme-christmas .bg-blue-500\/10.w-9.h-9 svg,
+    .theme-christmas .bg-blue-500\/10.w-8.h-8 svg,
+    .theme-christmas .bg-royal-500\/10.w-10.h-10 svg,
+    .theme-christmas .bg-royal-500\/10.w-8.h-8 svg { color: #ffffff !important; }
     .theme-christmas .bg-emerald-500\/10.w-10.h-10,
     .theme-christmas .bg-emerald-500.w-10.h-10 {
       background: linear-gradient(135deg, #10b981 0%, #059669 60%, #eab308 100%) !important;
@@ -670,15 +676,21 @@
       color: #ffffff !important;
       border: 1.5px solid rgba(254, 240, 138, 0.80) !important;
     }
-    .theme-newyear .bg-blue-500\/10,
-    .theme-newyear .bg-royal-500\/10,
+    .theme-newyear .bg-blue-500\/10.w-10.h-10,
+    .theme-newyear .bg-blue-500\/10.w-9.h-9,
+    .theme-newyear .bg-blue-500\/10.w-8.h-8,
+    .theme-newyear .bg-royal-500\/10.w-10.h-10,
+    .theme-newyear .bg-royal-500\/10.w-8.h-8,
     .theme-newyear .bg-blue-600.w-9.h-9 {
       background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #4f46e5 100%) !important;
       box-shadow: 0 6px 18px rgba(245, 158, 11, 0.40) !important;
       color: #ffffff !important;
     }
-    .theme-newyear .bg-blue-500\/10 svg,
-    .theme-newyear .bg-royal-500\/10 svg { color: #ffffff !important; }
+    .theme-newyear .bg-blue-500\/10.w-10.h-10 svg,
+    .theme-newyear .bg-blue-500\/10.w-9.h-9 svg,
+    .theme-newyear .bg-blue-500\/10.w-8.h-8 svg,
+    .theme-newyear .bg-royal-500\/10.w-10.h-10 svg,
+    .theme-newyear .bg-royal-500\/10.w-8.h-8 svg { color: #ffffff !important; }
     .theme-newyear .bg-emerald-500\/10.w-10.h-10,
     .theme-newyear .bg-emerald-500.w-10.h-10 {
       background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 55%, #fbbf24 100%) !important;
@@ -929,6 +941,19 @@
         overflow: visible !important;
       }
 
+      .pc-wide-mode .pc-wide-nav-bar > div:not(.hidden) {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: flex-start !important;
+        gap: clamp(0.35rem, 0.55vw, 0.65rem) !important;
+        width: 100% !important;
+      }
+
+      .pc-wide-mode .pc-wide-nav-bar > div > button {
+        margin-top: 0.25rem !important;
+      }
+
       .pc-wide-mode .pc-wide-nav-groups:not(.hidden) {
         display: flex !important;
         flex-direction: row !important;
@@ -936,7 +961,9 @@
         align-items: center !important;
         justify-content: flex-start !important;
         gap: clamp(0.35rem, 0.55vw, 0.65rem) !important;
-        width: 100% !important;
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        width: auto !important;
         overflow: visible !important;
       }
 
@@ -1088,157 +1115,6 @@
       }
     }
     /* === [END UNIVERSAL RESOLUTION-ADAPTIVE PC WIDE LAYOUT] === */
-
-    /* === [PAYMENT STATUS EXTENDED-VIEW HORIZONTAL PINNING UP TO ACTIONS] === */
-    @media (min-width: 640px) {
-      .payment-status-pinned-table {
-        border-collapse: separate !important;
-        border-spacing: 0 !important;
-      }
-
-      .payment-status-pinned-table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.28);
-      }
-
-      .payment-status-pinned-table tbody tr:not(:last-child) > td {
-        border-bottom: 1px solid rgba(148, 163, 184, 0.22);
-      }
-
-      html.dark .payment-status-pinned-table thead th {
-        border-bottom-color: rgba(64, 64, 64, 0.85);
-      }
-
-      html.dark .payment-status-pinned-table tbody tr:not(:last-child) > td {
-        border-bottom-color: rgba(38, 38, 38, 0.9);
-      }
-
-      .payment-status-pinned-table thead th:nth-child(1),
-      .payment-status-pinned-table tbody td:nth-child(1):not([colspan]) {
-        position: sticky;
-        left: 0;
-      }
-
-      .payment-status-pinned-table thead th:nth-child(2),
-      .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        position: sticky;
-        left: var(--ps-pin-col1-w, 168px);
-        border-right: 1px solid rgba(148, 163, 184, 0.35);
-        transition: box-shadow 150ms ease;
-      }
-
-      .ps-h-scrolled .payment-status-pinned-table thead th:nth-child(2),
-      .ps-h-scrolled .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        box-shadow: 6px 0 12px -4px rgba(15, 23, 42, 0.18);
-      }
-
-      html.dark .payment-status-pinned-table thead th:nth-child(2),
-      html.dark .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        border-right-color: rgba(64, 64, 64, 0.85);
-      }
-
-      html.dark .ps-h-scrolled .payment-status-pinned-table thead th:nth-child(2),
-      html.dark .ps-h-scrolled .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        box-shadow: 6px 0 14px -4px rgba(0, 0, 0, 0.65);
-      }
-
-      .payment-status-pinned-table thead th:nth-child(1),
-      .payment-status-pinned-table thead th:nth-child(2) {
-        z-index: 30;
-      }
-
-      .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        z-index: 15;
-      }
-
-      /* Opaque theme-matched backgrounds for pinned columns (Light Default) */
-      .payment-status-pinned-table thead th:nth-child(1),
-      .payment-status-pinned-table thead th:nth-child(2) {
-        background-color: #f1f5f9;
-      }
-      .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        background-color: #ffffff;
-      }
-      .payment-status-pinned-table tbody tr:hover > td:nth-child(1):not([colspan]),
-      .payment-status-pinned-table tbody tr:hover > td:nth-child(2):not([colspan]) {
-        background-color: #f4f8ff;
-      }
-
-      /* Dark Theme */
-      html.dark .payment-status-pinned-table thead th:nth-child(1),
-      html.dark .payment-status-pinned-table thead th:nth-child(2) {
-        background-color: #161616;
-      }
-      html.dark .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      html.dark .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        background-color: #141414;
-      }
-      html.dark .payment-status-pinned-table tbody tr:hover > td:nth-child(1):not([colspan]),
-      html.dark .payment-status-pinned-table tbody tr:hover > td:nth-child(2):not([colspan]) {
-        background-color: #1f1f1f;
-      }
-
-      /* macOS Theme */
-      html.theme-macos .payment-status-pinned-table thead th:nth-child(1),
-      html.theme-macos .payment-status-pinned-table thead th:nth-child(2) {
-        background-color: #eef2f7;
-      }
-      html.theme-macos .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      html.theme-macos .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        background-color: #f7f9fd;
-      }
-      html.theme-macos .payment-status-pinned-table tbody tr:hover > td:nth-child(1):not([colspan]),
-      html.theme-macos .payment-status-pinned-table tbody tr:hover > td:nth-child(2):not([colspan]) {
-        background-color: #edf2fa;
-      }
-
-      /* Bazzite Theme */
-      html.theme-bazzite .payment-status-pinned-table thead th:nth-child(1),
-      html.theme-bazzite .payment-status-pinned-table thead th:nth-child(2) {
-        background-color: #1b1236;
-      }
-      html.theme-bazzite .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      html.theme-bazzite .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        background-color: #120c24;
-      }
-      html.theme-bazzite .payment-status-pinned-table tbody tr:hover > td:nth-child(1):not([colspan]),
-      html.theme-bazzite .payment-status-pinned-table tbody tr:hover > td:nth-child(2):not([colspan]) {
-        background-color: #1e143b;
-      }
-
-      /* Christmas Theme */
-      html.theme-christmas .payment-status-pinned-table thead th:nth-child(1),
-      html.theme-christmas .payment-status-pinned-table thead th:nth-child(2) {
-        background-color: #ffe8ea;
-      }
-      html.theme-christmas .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      html.theme-christmas .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        background-color: #fffdf7;
-      }
-      html.theme-christmas .payment-status-pinned-table tbody tr:hover > td:nth-child(1):not([colspan]),
-      html.theme-christmas .payment-status-pinned-table tbody tr:hover > td:nth-child(2):not([colspan]) {
-        background-color: #fff0f2;
-      }
-
-      /* New Year Theme */
-      html.theme-newyear .payment-status-pinned-table thead th:nth-child(1),
-      html.theme-newyear .payment-status-pinned-table thead th:nth-child(2) {
-        background-color: #1e1b4b;
-      }
-      html.theme-newyear .payment-status-pinned-table tbody td:nth-child(1):not([colspan]),
-      html.theme-newyear .payment-status-pinned-table tbody td:nth-child(2):not([colspan]) {
-        background-color: #0f172a;
-      }
-      html.theme-newyear .payment-status-pinned-table tbody tr:hover > td:nth-child(1):not([colspan]),
-      html.theme-newyear .payment-status-pinned-table tbody tr:hover > td:nth-child(2):not([colspan]) {
-        background-color: #1e2646;
-      }
-    }
-    /* === [END PAYMENT STATUS EXTENDED-VIEW HORIZONTAL PINNING] === */
   </style>
 </head>
 <body class="pc-wide-mode bg-[#f8fafc] text-neutral-800 dark:bg-[#121212] dark:text-[#f3f4f6] theme-christmas min-h-screen transition-colors duration-300 flex flex-col justify-between selection:bg-blue-600 selection:text-white">
@@ -12070,21 +11946,6 @@ function ensureOneTimePaymentHeaders(sheet) {
       const canViewPayLutSynced = isAdminOrSub || hasUserPermission(currentUser, "PS_VIEW_LUT_SYNCED");
       const canTriggerPayAi = canUserTriggerPaymentAi();
       const canViewPayAiResults = canUserViewPaymentAiResults();
-      const canTimelinePayMod = typeof canViewHistoricalTimeline === "function" && canViewHistoricalTimeline();
-      const canAcctHistPayMod = isAdminOrSub || hasUserPermission(currentUser, "REP_ACCOUNT_HISTORY");
-      const hasExtendedPayTableView = Boolean(
-        isAdminOrSub ||
-        canViewAllPay ||
-        canViewGroupPay ||
-        canUpdatePayStatus ||
-        canEditPayBilling ||
-        canTimelinePayMod ||
-        canAcctHistPayMod ||
-        canViewPayLutSynced ||
-        canViewPayAiResults ||
-        canTriggerPayAi
-      );
-      syncPaymentTablePinnedCols(hasExtendedPayTableView);
       const batchScanBtn = document.getElementById("batchAutoScanFreeAiBtn");
       if (batchScanBtn) {
         batchScanBtn.classList.toggle("hidden", !canTriggerPayAi);
@@ -12534,52 +12395,6 @@ function ensureOneTimePaymentHeaders(sheet) {
         `;
       }).join("");
       lucide.createIcons();
-      syncPaymentTablePinnedCols(hasExtendedPayTableView);
-    }
-
-    let _paymentPinListenersBound = false;
-    let _paymentPinResizeObserver = null;
-    function updatePaymentTablePinnedOffset() {
-      const container = document.getElementById("paymentScrollContainer");
-      const table = document.getElementById("billPaymentTable");
-      if (!container || !table) return;
-      if (!table.classList.contains("payment-status-pinned-table")) {
-        container.classList.remove("ps-h-scrolled");
-        table.style.removeProperty("--ps-pin-col1-w");
-        return;
-      }
-      const col1Th = table.querySelector("thead th:first-child");
-      if (col1Th) {
-        const w = Math.floor(col1Th.getBoundingClientRect().width);
-        if (w > 0) {
-          table.style.setProperty("--ps-pin-col1-w", `${w}px`);
-        }
-      }
-      container.classList.toggle("ps-h-scrolled", container.scrollLeft > 2);
-    }
-    function syncPaymentTablePinnedCols(isExtended) {
-      const container = document.getElementById("paymentScrollContainer");
-      const table = document.getElementById("billPaymentTable");
-      if (!container || !table) return;
-      table.classList.toggle("payment-status-pinned-table", Boolean(isExtended));
-      if (!isExtended) {
-        container.classList.remove("ps-h-scrolled");
-        table.style.removeProperty("--ps-pin-col1-w");
-        return;
-      }
-      if (!_paymentPinListenersBound) {
-        _paymentPinListenersBound = true;
-        container.addEventListener("scroll", () => {
-          container.classList.toggle("ps-h-scrolled", container.scrollLeft > 2);
-        }, { passive: true });
-        window.addEventListener("resize", updatePaymentTablePinnedOffset);
-        const col1Th = table.querySelector("thead th:first-child");
-        if (col1Th && typeof ResizeObserver !== "undefined") {
-          _paymentPinResizeObserver = new ResizeObserver(updatePaymentTablePinnedOffset);
-          _paymentPinResizeObserver.observe(col1Th);
-        }
-      }
-      window.requestAnimationFrame(updatePaymentTablePinnedOffset);
     }
 
     // ========================================================
