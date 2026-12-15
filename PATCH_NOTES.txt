@@ -6,6 +6,19 @@ Note: This file is bundled in all deployment packages (GitHub Pages, Netlify,
 Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release.
 
 --------------------------------------------------------------------------------
+[v3.6.2] - 2026-12-15 — Progressive Web App (PWA) Installability, Hosting Package Deduplication, & Nav/Theme Button Fixes
+--------------------------------------------------------------------------------
+1. Progressive Web App (PWA) Installability (`index.html`, `src/App.tsx`, `server.ts`, `public/single-index.html`, `docs/`):
+   - Added `manifest.webmanifest` (relative `./` scope/start_url compatible with root domains & GitHub Pages subpaths), `pwa-icon-192.png`, `pwa-icon-512.png`, and `pwa-icon-maskable-512.png`.
+   - Added non-intrusive `sw.js` Service Worker (strictly Network-Only for Google Sheets, Apps Script, Drive, `/api/*`, and `.zip` downloads; Network-First with cache fallback for same-origin app shell; auto-skips inside iframes like Google Sites) plus an optional header **Install App** button (`beforeinstallprompt`).
+2. Hosting Deduplication & Streamlined Packages (3 Identical HTMLs & 2 Unique ZIPs):
+   - Consolidated static hosting into 1 unified `apechomes-bill-submission-hosting-ready.zip` (18 files from `docs/`, ready for GitHub Pages, Netlify, Vercel, Google Sites & PWA) and 1 clean `apechomes-bill-submission-source.zip` (full React/TypeScript/Express source).
+   - Synced all 3 HTML mirrors (`public/single-index.html`, `docs/index.html`, `docs/404.html`) with byte-exact parity and updated Direct Google Sites HTML downloads.
+3. Navigation Bar Parity & Theme Button Fixes (`src/index.css`, `public/single-index.html`):
+   - Aligned PC Wide nav bar rules so **Overview** stays neatly inline beside the grouped tab pills across both Preview and deployed static builds.
+   - Scoped Christmas and New Year `.bg-blue-500/10` and `.bg-royal-500/10` icon gradients strictly to icon squares so action buttons (`Inspect / Edit`) and badges keep their intended styling across all 6 themes.
+
+--------------------------------------------------------------------------------
 [v3.6.1] - 2026-12-12 — Free-Tier AI Bill Reader Speed & Zero-Assumption Hit-Rate Upgrade, Newest-First Batch Auto-Scan, & Dummy Seed Cleanup
 --------------------------------------------------------------------------------
 1. Server-Side Gemini AI Bill Reader Speed & 2-Pass High-Res Escalation (`server.ts`, ₱0.00 Free Tier):

@@ -1,9 +1,9 @@
-# APEC Homes Utility Bill Submission — Hosting-Ready Multi-File Package (v3.6.1)
+# APEC Homes Utility Bill Submission — Hosting-Ready Multi-File Package (v3.6.2)
 
-This package is pre-configured and ready for 1-click static deployment on **GitHub Pages**, **Netlify**, **Vercel**, **Google Sites**, or any static web host.
+This package is pre-configured and ready for 1-click static & PWA-installable deployment on **GitHub Pages**, **Netlify**, **Vercel**, **Google Sites**, or any static web host.
 
 ## Included Files
-- `index.html`: Fully self-contained, responsive APEC Homes Utility Bill Submission Portal (`v3.6.1`) with full feature parity to the live React preview:
+- `index.html`: Fully self-contained, responsive APEC Homes Utility Bill Submission Portal (`v3.6.2`) with full feature parity to the live React preview:
   1. **Authentication & Optional "Remember Me" Persistence** (preserves existing SHA-256 / Google Sheet `UserData` auth with dummy test seeds removed; persists session in `localStorage` when checked or `sessionStorage` when unchecked, with live `BANNED`/`RETIRED` revocation checks and zero plain-text password storage)
   2. **Portal Overview & Quick Actions** (live Announcements sync, 6 workflow quick-action cards including One-Time Bill Payment & Status, Upcoming Due Dates & Lapsed Accounts panels, resolution-adaptive PC Wide layout, and 6 selectable themes)
   3. **Request Bill Payment** (Power & Water filing with strict file naming `billmonth_accountnumber_duedate`, anti-double-posting lock, and **2-Step Timeline Duplicate / Same-Month Safeguard**: Step 1 inline warning + confirmation -> Step 2 full Existing Account Ledger + randomized strictly case-sensitive confirmation phrase with copy/paste disabled)
@@ -13,6 +13,7 @@ This package is pre-configured and ready for 1-click static deployment on **GitH
   7. **Admin Actions & System Setup (4-Module Filtered Layout)** (`1. Regular Bill & Enrollment`, `2. One-Time Bill Payment`, `3. Free AI Statement Reader`, `4. Users & Biller Accounts`) plus User Management (SHA-256 passwords & `[MODS:...]` RBAC) and Account Management (`Billers` / `FILEDBY`)
   8. **Live-Synced Reports** (User Activity Report with Wrong Attachments & One-Time Payments metrics/filters, Account History 12-Month Matrix with `WRONG ATT` badges/filter, Due & Lapsed Tracker, Historical Payment Timeline modal, automatic live Google Sheets refresh on tab open + manual Refresh buttons, and 1-click CSV exports)
 - `404.html`: SPA fallback route for GitHub Pages (identical standalone copy of `index.html`).
+- `manifest.webmanifest`, `sw.js`, `pwa-icon-192.png`, `pwa-icon-512.png`, `pwa-icon-maskable-512.png`: Progressive Web App (PWA) manifest, Network-First app-shell Service Worker (strictly Network-Only for Google Sheets / Apps Script / Drive), and launcher icons so the portal works as a regular browser web app AND can be installed as a standalone desktop/mobile app on GitHub Pages, Netlify, and Vercel.
 - `_redirects`: SPA rewrite rule (`/* /index.html 200`) for Netlify.
 - `netlify.toml`: Zero-config build & redirect rules for Netlify.
 - `vercel.json`: Clean URL & rewrite rules for Vercel.

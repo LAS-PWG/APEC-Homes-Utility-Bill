@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "APECHOMES Utility Bills Submission",
+  "short_name": "APEC Bills",
+  "description": "Utility bills submission, payment tracking, and enrollment portal for APECHOMES homeowners and staff.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121212",
+  "theme_color": "#2563eb",
+  "categories": ["business", "finance", "utilities"],
+  "icons": [
+    {
+      "src": "./pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
