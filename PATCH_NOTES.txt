@@ -6,6 +6,15 @@ Note: This file is bundled in all deployment packages (GitHub Pages, Netlify,
 Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release.
 
 --------------------------------------------------------------------------------
+[v3.6.3] - 2026-12-15 — Adaptive PWA Top-Bar Theming (Portal Theme Priority over OS System Theme)
+--------------------------------------------------------------------------------
+1. Adaptive `Portal > OS` Installed Web App Title Bar (`index.html`, `src/App.tsx`, `public/single-index.html`, `manifest.webmanifest`, `sw.js`):
+   - Removed hardcoded blue `"theme_color": "#2563eb"` from `manifest.webmanifest` so Chrome/Edge no longer forces a blue window bar on launch.
+   - Added OS-adaptive `<meta name="theme-color">` tags (`#ffffff` light / `#121212` dark via `prefers-color-scheme`) plus a zero-flash pre-paint inline `<script>` reading `localStorage.getItem('apechomes_theme_v5')` so the active portal theme immediately takes priority over the OS system theme.
+   - Synced dynamic title-bar & iOS status-bar colors live whenever switching between all 6 portal themes (`light: #ffffff`, `dark: #121212`, `macos: #e8eef8`, `bazzite: #0b0718`, `christmas: #fff1f2`, `newyear: #0a0f20`), with clean OS Light/Dark fallback.
+   - Bumped Service Worker cache (`apechomes-utility-shell-v3.6.3`) and refreshed all 3 HTML mirrors and both `v3.6.3` deployment ZIP packages.
+
+--------------------------------------------------------------------------------
 [v3.6.2] - 2026-12-15 — Progressive Web App (PWA) Installability, Hosting Package Deduplication, & Nav/Theme Button Fixes
 --------------------------------------------------------------------------------
 1. Progressive Web App (PWA) Installability (`index.html`, `src/App.tsx`, `server.ts`, `public/single-index.html`, `docs/`):
