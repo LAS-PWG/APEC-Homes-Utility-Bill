@@ -85,8 +85,8 @@
       transition: all 0.2s ease;
     }
     .glass-card {
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
@@ -108,16 +108,28 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif !important;
       -webkit-font-smoothing: antialiased;
       background-color: #1e4d92 !important;
+      background-image: none !important;
+      position: relative;
+      z-index: 0;
+      color: #1d1d1f !important;
+    }
+    html.theme-macos body::before,
+    body.theme-macos::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #1e4d92;
       background-image:
         radial-gradient(circle at 14% 18%, rgba(90, 200, 250, 0.85) 0%, transparent 45%),
         radial-gradient(circle at 86% 16%, rgba(255, 100, 130, 0.72) 0%, transparent 48%),
         radial-gradient(circle at 76% 84%, rgba(191, 90, 242, 0.75) 0%, transparent 52%),
         radial-gradient(circle at 20% 82%, rgba(255, 159, 10, 0.62) 0%, transparent 48%),
         radial-gradient(circle at 50% 48%, rgba(0, 122, 255, 0.58) 0%, transparent 60%),
-        linear-gradient(135deg, #0c3b87 0%, #1d6fa5 35%, #6e45b8 72%, #c94b7c 100%) !important;
-      background-attachment: fixed !important;
-      background-size: cover !important;
-      color: #1d1d1f !important;
+        linear-gradient(135deg, #0c3b87 0%, #1d6fa5 35%, #6e45b8 72%, #c94b7c 100%);
+      background-size: cover;
+      transform: translateZ(0);
     }
     .theme-macos header {
       background: rgba(255, 255, 255, 0.66) !important;
@@ -299,6 +311,19 @@
     body.theme-bazzite {
       font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif !important;
       background-color: #090514 !important;
+      background-image: none !important;
+      position: relative;
+      z-index: 0;
+      color: #f5f3ff !important;
+    }
+    html.theme-bazzite body::before,
+    body.theme-bazzite::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #090514;
       background-image:
         radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.45) 0%, transparent 45%),
         radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.36) 0%, transparent 46%),
@@ -306,10 +331,9 @@
         radial-gradient(circle at 18% 82%, rgba(99, 102, 241, 0.32) 0%, transparent 48%),
         linear-gradient(rgba(139, 92, 246, 0.05) 1px, transparent 1px),
         linear-gradient(90deg, rgba(6, 182, 212, 0.05) 1px, transparent 1px),
-        linear-gradient(135deg, #070410 0%, #110926 48%, #0a1529 100%) !important;
-      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px, 100% 100% !important;
-      background-attachment: fixed !important;
-      color: #f5f3ff !important;
+        linear-gradient(135deg, #070410 0%, #110926 48%, #0a1529 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px, 100% 100%;
+      transform: translateZ(0);
     }
     .theme-bazzite header {
       background: rgba(11, 7, 24, 0.86) !important;
@@ -325,9 +349,9 @@
       border-top: 1px solid rgba(139, 92, 246, 0.35) !important;
     }
     .theme-bazzite .macos-window-card {
-      background: rgba(16, 11, 33, 0.86) !important;
-      backdrop-filter: blur(36px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(36px) saturate(190%) !important;
+      background: rgba(16, 11, 33, 0.94) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: 1px solid rgba(139, 92, 246, 0.48) !important;
       box-shadow:
         0 30px 80px -10px rgba(4, 2, 12, 0.88),
@@ -351,11 +375,13 @@
       border-color: rgba(34, 211, 238, 0.55) !important;
     }
     .theme-bazzite .macos-window-card .rounded-2xl {
-      background: linear-gradient(145deg, rgba(26, 18, 52, 0.84) 0%, rgba(17, 12, 36, 0.88) 100%) !important;
+      background: linear-gradient(145deg, rgba(26, 18, 52, 0.92) 0%, rgba(17, 12, 36, 0.95) 100%) !important;
       border: 1px solid rgba(139, 92, 246, 0.32) !important;
       box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(167, 139, 250, 0.14) !important;
       border-radius: 16px !important;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .theme-bazzite .macos-window-card .group.rounded-2xl {
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease !important;
     }
     .theme-bazzite .macos-window-card .group.rounded-2xl:hover {
       transform: translateY(-3px) !important;
@@ -433,9 +459,25 @@
        5TH THEME: CHRISTMAS HOLIDAY (Lively & Colorful Holiday Wonderland)
        ============================================================================ */
     html.theme-christmas,
-    body.theme-christmas,
-    .theme-christmas .min-h-screen {
+    body.theme-christmas {
       background-color: #fff8f6 !important;
+      background-image: none !important;
+      position: relative;
+      z-index: 0;
+      color: #1e293b !important;
+    }
+    .theme-christmas .min-h-screen {
+      background: transparent !important;
+      color: #1e293b !important;
+    }
+    html.theme-christmas body::before,
+    body.theme-christmas::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #fff8f6;
       background-image:
         radial-gradient(circle at 10% 14%, rgba(244, 63, 94, 0.34) 0%, transparent 40%),
         radial-gradient(circle at 88% 12%, rgba(251, 191, 36, 0.38) 0%, transparent 42%),
@@ -444,11 +486,10 @@
         radial-gradient(circle at 50% 48%, rgba(253, 224, 71, 0.22) 0%, transparent 52%),
         radial-gradient(rgba(225, 29, 72, 0.16) 1.5px, transparent 1.5px),
         radial-gradient(rgba(16, 185, 129, 0.16) 1.5px, transparent 1.5px),
-        linear-gradient(135deg, #ffe4e6 0%, #fef3c7 34%, #d1fae5 68%, #e0f2fe 100%) !important;
-      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px, 100% 100% !important;
-      background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 28px 28px, 0 0 !important;
-      background-attachment: fixed !important;
-      color: #1e293b !important;
+        linear-gradient(135deg, #ffe4e6 0%, #fef3c7 34%, #d1fae5 68%, #e0f2fe 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px, 100% 100%;
+      background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 28px 28px, 0 0;
+      transform: translateZ(0);
     }
     .theme-christmas header {
       background: linear-gradient(90deg, rgba(255, 241, 242, 0.95) 0%, rgba(254, 249, 195, 0.94) 50%, rgba(209, 250, 229, 0.95) 100%) !important;
@@ -472,9 +513,9 @@
     .theme-christmas .macos-window-card,
     .theme-christmas .rounded-2xl,
     .theme-christmas .rounded-3xl {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 251, 235, 0.92) 52%, rgba(240, 253, 244, 0.94) 100%) !important;
-      backdrop-filter: blur(24px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 251, 235, 0.95) 52%, rgba(240, 253, 244, 0.96) 100%) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: 1.5px solid rgba(251, 191, 36, 0.58) !important;
       box-shadow:
         0 18px 44px -12px rgba(225, 29, 72, 0.16),
@@ -601,16 +642,32 @@
       color: #881337 !important;
     }
     .theme-christmas tbody tr:hover {
-      background: linear-gradient(90deg, rgba(255, 228, 230, 0.45) 0%, rgba(254, 243, 199, 0.45) 50%, rgba(209, 250, 229, 0.45) 100%) !important;
+      background-color: rgba(254, 243, 199, 0.52) !important;
     }
 
     /* ============================================================================
        6TH THEME: NEW YEAR CELEBRATION (Midnight Gala, Champagne Gold & Fireworks)
        ============================================================================ */
     html.theme-newyear,
-    body.theme-newyear,
-    .theme-newyear .min-h-screen {
+    body.theme-newyear {
       background-color: #070b19 !important;
+      background-image: none !important;
+      position: relative;
+      z-index: 0;
+      color: #f8fafc !important;
+    }
+    .theme-newyear .min-h-screen {
+      background: transparent !important;
+      color: #f8fafc !important;
+    }
+    html.theme-newyear body::before,
+    body.theme-newyear::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #070b19;
       background-image:
         radial-gradient(circle at 14% 16%, rgba(251, 191, 36, 0.30) 0%, transparent 42%),
         radial-gradient(circle at 86% 14%, rgba(244, 63, 94, 0.28) 0%, transparent 44%),
@@ -619,11 +676,10 @@
         radial-gradient(circle at 50% 42%, rgba(250, 204, 21, 0.16) 0%, transparent 52%),
         radial-gradient(rgba(251, 191, 36, 0.22) 1.5px, transparent 1.5px),
         radial-gradient(rgba(56, 189, 248, 0.18) 1.5px, transparent 1.5px),
-        linear-gradient(135deg, #060914 0%, #0f172a 35%, #1e1b4b 70%, #090d1f 100%) !important;
-      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 52px 52px, 52px 52px, 100% 100% !important;
-      background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 26px 26px, 0 0 !important;
-      background-attachment: fixed !important;
-      color: #f8fafc !important;
+        linear-gradient(135deg, #060914 0%, #0f172a 35%, #1e1b4b 70%, #090d1f 100%);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 52px 52px, 52px 52px, 100% 100%;
+      background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 26px 26px, 0 0;
+      transform: translateZ(0);
     }
     .theme-newyear header {
       background: linear-gradient(90deg, rgba(10, 15, 32, 0.94) 0%, rgba(23, 21, 58, 0.94) 50%, rgba(12, 18, 38, 0.94) 100%) !important;
@@ -644,9 +700,9 @@
     .theme-newyear .macos-window-card,
     .theme-newyear .rounded-2xl,
     .theme-newyear .rounded-3xl {
-      background: linear-gradient(160deg, rgba(15, 23, 42, 0.88) 0%, rgba(23, 21, 58, 0.86) 52%, rgba(12, 18, 38, 0.90) 100%) !important;
-      backdrop-filter: blur(24px) saturate(185%) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.95) 0%, rgba(23, 21, 58, 0.94) 52%, rgba(12, 18, 38, 0.96) 100%) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: 1px solid rgba(251, 191, 36, 0.38) !important;
       box-shadow:
         0 20px 48px -12px rgba(0, 0, 0, 0.65),
@@ -772,7 +828,7 @@
       color: #fef08a !important;
     }
     .theme-newyear tbody tr:hover {
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.10) 0%, rgba(244, 63, 94, 0.08) 50%, rgba(56, 189, 248, 0.10) 100%) !important;
+      background-color: rgba(251, 191, 36, 0.11) !important;
     }
 
     /* Theme-aware Custom Scrollbars (Light, Dark, macOS, Bazzite, Christmas, New Year) */
@@ -1067,6 +1123,19 @@
       .pc-wide-mode .hidden {
         display: none !important;
       }
+    }
+
+    /* GPU table scroll & row containment optimizations (Tier 1 — keeps macOS blur intact) */
+    .pc-wide-table-scroll {
+      contain: layout style;
+    }
+    .pc-wide-table-scroll thead {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .pc-wide-table-scroll tbody tr {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 52px;
     }
 
     /* Cap Announcements body to max 5 visible text rows (~6.75rem including vertical padding), rest in scrollbar */
@@ -2230,7 +2299,7 @@ Submit and track your monthly utility payments directly through your account.</p
                     <input 
                       type="text" 
                       id="enrollSearchInput" 
-                      oninput="toggleSearchClearBtn('enrollSearchInput','enrollSearchClearBtn'); renderEnrollmentStatusTable()" 
+                      oninput="toggleSearchClearBtn('enrollSearchInput','enrollSearchClearBtn'); scheduleDebouncedRender('enroll', renderEnrollmentStatusTable)" 
                       placeholder="Search ID, account, site, email, status..." 
                       class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50/70 dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
@@ -2489,7 +2558,7 @@ Submit and track your monthly utility payments directly through your account.</p
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2.5 p-3.5 rounded-2xl bg-slate-50 dark:bg-[#161616] border border-slate-200 dark:border-[#262626] text-xs">
-              <input type="text" id="otpStatusSearchInput" oninput="renderOneTimeStatusTable()" placeholder="Search ID, requestor, account, site, biller, RFP#..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-white dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-slate-900 dark:text-white" />
+              <input type="text" id="otpStatusSearchInput" oninput="scheduleDebouncedRender('otp', renderOneTimeStatusTable)" placeholder="Search ID, requestor, account, site, biller, RFP#..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl bg-white dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-slate-900 dark:text-white" />
               <select id="otpStatusFilterSelect" onchange="renderOneTimeStatusTable()" class="px-3 py-2 rounded-xl bg-white dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-slate-700 dark:text-neutral-300 font-semibold">
                 <option value="All">All Statuses</option>
                 <option value="PENDING">PENDING</option>
@@ -2863,7 +2932,7 @@ Submit and track your monthly utility payments directly through your account.</p
                     <input 
                       type="text" 
                       id="paymentSearchInput" 
-                      oninput="toggleSearchClearBtn('paymentSearchInput','paymentSearchClearBtn'); renderBillPaymentTable()" 
+                      oninput="toggleSearchClearBtn('paymentSearchInput','paymentSearchClearBtn'); scheduleDebouncedRender('payments', () => { staticTablePagination.payments.page = 1; renderBillPaymentTable(); })" 
                       placeholder="Search ID, account, site, status, viber..." 
                       class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-slate-50/70 dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
@@ -2972,6 +3041,7 @@ Submit and track your monthly utility payments directly through your account.</p
                 </table>
               </div>
             </div>
+            <div id="paymentPaginationBar"></div>
 
             <!-- Move to Top Circle Outside Table Frame (Bottom Center) -->
             <div class="mt-3 flex justify-center">
@@ -3126,7 +3196,7 @@ Submit and track your monthly utility payments directly through your account.</p
                   <input 
                     type="text" 
                     id="userSearchInput" 
-                    oninput="toggleSearchClearBtn('userSearchInput','userSearchClearBtn'); renderUserManagementTable()" 
+                    oninput="toggleSearchClearBtn('userSearchInput','userSearchClearBtn'); scheduleDebouncedRender('users', renderUserManagementTable)" 
                     placeholder="Search by ID, username, name, role..." 
                     class="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
                   />
@@ -3288,7 +3358,7 @@ Submit and track your monthly utility payments directly through your account.</p
                   <input 
                     type="text" 
                     id="accountSearchInput" 
-                    oninput="toggleSearchClearBtn('accountSearchInput','accountSearchClearBtn'); renderAccountsManagementTable()" 
+                    oninput="toggleSearchClearBtn('accountSearchInput','accountSearchClearBtn'); scheduleDebouncedRender('accounts', () => { staticTablePagination.accounts.page = 1; renderAccountsManagementTable(); })" 
                     placeholder="Search account, site, biller, FILEDBY..." 
                     class="w-full pl-9 pr-8 py-2 rounded-xl bg-white dark:bg-[#121212] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 font-mono"
                   />
@@ -3387,6 +3457,7 @@ Submit and track your monthly utility payments directly through your account.</p
                 </table>
               </div>
             </div>
+            <div id="accountsPaginationBar"></div>
           </div>
 
           <!-- ADMIN ACTIONS TAB (Grouped with Users & Accounts) -->
@@ -3828,7 +3899,7 @@ Submit and track your monthly utility payments directly through your account.</p
             <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 bg-slate-50 dark:bg-royal-950/60 p-3 rounded-xl border border-slate-200 dark:border-royal-800">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="repUserSearchInput" oninput="toggleSearchClearBtn('repUserSearchInput','repUserSearchClearBtn'); renderUserActivityReport()" placeholder="Search user ID, username, name, site, or assigned LUT account..." class="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+                <input type="text" id="repUserSearchInput" oninput="toggleSearchClearBtn('repUserSearchInput','repUserSearchClearBtn'); scheduleDebouncedRender('repUser', () => { staticTablePagination.repUser.page = 1; renderUserActivityReport(); })" placeholder="Search user ID, username, name, site, or assigned LUT account..." class="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
                 <button type="button" id="repUserSearchClearBtn" onclick="clearSearchInput('repUserSearchInput','repUserSearchClearBtn','renderUserActivityReport')" class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-1 text-slate-400 hover:text-slate-700 dark:hover:text-white text-sm font-bold cursor-pointer" title="Clear search">&times;</button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -3891,6 +3962,7 @@ Submit and track your monthly utility payments directly through your account.</p
                 </table>
               </div>
             </div>
+            <div id="repUserPaginationBar"></div>
           </div>
 
           <!-- TAB 8: ACCOUNT PAYMENT HISTORY & DELAY REPORT (REP_ACCOUNT_HISTORY) -->
@@ -3962,7 +4034,7 @@ Submit and track your monthly utility payments directly through your account.</p
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-slate-50 dark:bg-royal-950/60 p-3 rounded-xl border border-slate-200 dark:border-royal-800">
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="repAcctSearchInput" oninput="toggleSearchClearBtn('repAcctSearchInput','repAcctSearchClearBtn'); renderAccountHistoryReport()" placeholder="Search account number, site, payee, filer name, REQ ID, RFP #, or CV #..." class="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+                <input type="text" id="repAcctSearchInput" oninput="toggleSearchClearBtn('repAcctSearchInput','repAcctSearchClearBtn'); scheduleDebouncedRender('repAcct', () => { staticTablePagination.repAcct.page = 1; renderAccountHistoryReport(); })" placeholder="Search account number, site, payee, filer name, REQ ID, RFP #, or CV #..." class="w-full pl-8 pr-7 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
                 <button type="button" id="repAcctSearchClearBtn" onclick="clearSearchInput('repAcctSearchInput','repAcctSearchClearBtn','renderAccountHistoryReport')" class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-1 text-slate-400 hover:text-slate-700 dark:hover:text-white text-sm font-bold cursor-pointer" title="Clear search">&times;</button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
@@ -4074,6 +4146,7 @@ Submit and track your monthly utility payments directly through your account.</p
                 </table>
               </div>
             </div>
+            <div id="repAcctPaginationBar"></div>
           </div>
 
           <!-- TAB 9: UPCOMING DUE DATES & LAPSED PAYMENTS REPORT (REP_DUE_LAPSED) -->
@@ -4146,7 +4219,7 @@ Submit and track your monthly utility payments directly through your account.</p
             <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#141414] border border-slate-200 dark:border-[#262626] space-y-3">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
                 <div class="relative lg:col-span-2">
-                  <input id="repDueSearchInput" type="text" oninput="renderDueLapsedReport()" placeholder="Search Account No, Site, Biller, RFP#, Missing Month..." class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500" />
+                  <input id="repDueSearchInput" type="text" oninput="scheduleDebouncedRender('repDue', () => { staticTablePagination.repDue.page = 1; renderDueLapsedReport(); })" placeholder="Search Account No, Site, Biller, RFP#, Missing Month..." class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500" />
                 </div>
                 <div class="flex items-center space-x-1.5">
                   <select id="repDueTargetMonthSelect" onchange="renderDueLapsedReport()" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs font-semibold text-slate-800 dark:text-neutral-200" title="View All Months based on Actual Due Date regardless of Bill Month, or filter by a specific Due Month">
@@ -4220,9 +4293,9 @@ Submit and track your monthly utility payments directly through your account.</p
               </div>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-[#262626] bg-white dark:bg-[#141414]">
+            <div class="pc-wide-table-scroll max-h-[560px] overflow-auto rounded-xl border border-slate-200 dark:border-[#262626] bg-white dark:bg-[#141414]">
               <table class="w-full text-left border-collapse text-xs">
-                <thead>
+                <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-[#1a1a1a]">
                   <tr class="border-b border-slate-200 dark:border-[#262626] bg-slate-50 dark:bg-[#1a1a1a] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
                     <th onclick="toggleRepDueSort('accountNumber')" class="p-3 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none whitespace-nowrap">Account Number <span id="repDueSortBadge_accountNumber" class="text-slate-400/70 ml-1 text-[10px]">⇅</span></th>
                     <th onclick="toggleRepDueSort('site')" class="p-3 cursor-pointer hover:text-slate-900 dark:hover:text-white select-none whitespace-nowrap">Site &amp; Biller <span id="repDueSortBadge_site" class="text-slate-400/70 ml-1 text-[10px]">⇅</span></th>
@@ -4237,6 +4310,7 @@ Submit and track your monthly utility payments directly through your account.</p
                 <tbody id="repDueTableBody" class="divide-y divide-slate-200 dark:divide-[#262626]"></tbody>
               </table>
             </div>
+            <div id="repDuePaginationBar"></div>
           </div>
 
         </div>
@@ -12278,7 +12352,10 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
       });
 
-      tbody.innerHTML = list.map(item => {
+      const payPaged = paginateStaticList(list, "payments");
+      renderStaticPaginationBar("paymentPaginationBar", "payments", list.length, "requests", "renderBillPaymentTable", "paymentScrollContainer");
+
+      tbody.innerHTML = payPaged.slice.map(item => {
         const curStatus = (item.status || "PENDING").toUpperCase();
         const payHref = item.fileUrl || DRIVE_BILL_PAYMENT_FOLDER;
         const dupKey = getDupKey(item);
@@ -12465,7 +12542,7 @@ function ensureOneTimePaymentHeaders(sheet) {
           </tr>
         `;
       }).join("");
-      lucide.createIcons();
+      refreshLucideIcons(tbody);
     }
 
     // ========================================================
@@ -14759,7 +14836,10 @@ function ensureOneTimePaymentHeaders(sheet) {
 
       const canManageAcc = currentUser && (currentUser.accessLevel === "Administrator" || currentUser.accessLevel === "Sub-Administrator" || hasUserPermission(currentUser, "ACC_MANAGE")) && normalizeLifecycleStatus(currentUser?.status) !== "SUSPENDED";
 
-      tbody.innerHTML = list.slice(0, 200).map(b => {
+      const accPaged = paginateStaticList(list, "accounts");
+      renderStaticPaginationBar("accountsPaginationBar", "accounts", list.length, "accounts", "renderAccountsManagementTable");
+
+      tbody.innerHTML = accPaged.slice.map(b => {
         const isActive = b.status !== "Inactive";
         const key = normalizeRawAccountKey(b.accountNumber);
         const rbp = rbpMap.get(key);
@@ -14877,7 +14957,7 @@ function ensureOneTimePaymentHeaders(sheet) {
           </tr>
         `;
       }).join("");
-      lucide.createIcons();
+      refreshLucideIcons(tbody);
     }
 
     function populateAccountModalFiledBySelect(selectedVal = "") {
@@ -16343,11 +16423,15 @@ function ensureOneTimePaymentHeaders(sheet) {
       const canManageAccounts = isAdminOrSub || hasUserPermission(currentUser, "SUBADMIN_ACCT_MGMT");
 
       if (data.filtered.length === 0) {
+        renderStaticPaginationBar("repUserPaginationBar", "repUser", 0, "users", "renderUserActivityReport");
         tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">No users match the selected report filters.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = data.filtered.map(row => {
+      const repUserPaged = paginateStaticList(data.filtered, "repUser");
+      renderStaticPaginationBar("repUserPaginationBar", "repUser", data.filtered.length, "users", "renderUserActivityReport");
+
+      tbody.innerHTML = repUserPaged.slice.map(row => {
         const st = normalizeLifecycleStatus(row.user.status);
         const stColor = st === "ACTIVE" ? "text-emerald-600 dark:text-emerald-400" : st === "SUSPENDED" ? "text-amber-600 dark:text-amber-400" : "text-red-600 dark:text-red-400";
         return `
@@ -16866,11 +16950,15 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
 
         if (data.filtered.length === 0) {
+          renderStaticPaginationBar("repAcctPaginationBar", "repAcct", 0, "accounts", "renderAccountHistoryReport");
           tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No utility accounts match the selected report filters.</td></tr>`;
           return;
         }
 
-        tbody.innerHTML = data.filtered.map(row => {
+        const repAcctPaged = paginateStaticList(data.filtered, "repAcct");
+        renderStaticPaginationBar("repAcctPaginationBar", "repAcct", data.filtered.length, "accounts", "renderAccountHistoryReport");
+
+        tbody.innerHTML = repAcctPaged.slice.map(row => {
           const req = row.targetReq;
           const isChecked = repAcctSelectedSet.has(row.normKey);
           const matrixHtml = REPORT_MONTHS.map(m => {
@@ -20078,9 +20166,12 @@ function ensureOneTimePaymentHeaders(sheet) {
       const canTimeline = canViewHistoricalTimeline();
 
       if (filtered.length === 0) {
+        renderStaticPaginationBar("repDuePaginationBar", "repDue", 0, "accounts", "renderDueLapsedReport");
         tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-500 dark:text-neutral-400">No utility accounts match the active filters.</td></tr>`;
       } else {
-        tbody.innerHTML = filtered.map(r => {
+        const repDuePaged = paginateStaticList(filtered, "repDue");
+        renderStaticPaginationBar("repDuePaginationBar", "repDue", filtered.length, "accounts", "renderDueLapsedReport");
+        tbody.innerHTML = repDuePaged.slice.map(r => {
           const rowBg = r.isLapsed
             ? "bg-rose-500/[0.03] hover:bg-rose-500/[0.07]"
             : r.isFulfilled
@@ -20903,6 +20994,111 @@ function ensureOneTimePaymentHeaders(sheet) {
     }
 
     // ==========================================
+    // TIER 2 & 3: TABLE PAGINATION, DEBOUNCING & SCOPED LUCIDE HYDRATION
+    // ==========================================
+    const staticTablePagination = {
+      payments: { page: 1, pageSize: 50 },
+      accounts: { page: 1, pageSize: 50 },
+      repUser: { page: 1, pageSize: 50 },
+      repAcct: { page: 1, pageSize: 50 },
+      repDue: { page: 1, pageSize: 50 },
+    };
+    const _debouncedRenderTimers = {};
+    function scheduleDebouncedRender(key, fn, delay = 180) {
+      if (_debouncedRenderTimers[key]) clearTimeout(_debouncedRenderTimers[key]);
+      _debouncedRenderTimers[key] = setTimeout(() => {
+        delete _debouncedRenderTimers[key];
+        try { fn(); } catch (e) { console.warn("Debounced render error:", e); }
+      }, delay);
+    }
+    function refreshLucideIcons(rootEl) {
+      if (typeof lucide === "undefined" || !lucide.createIcons) return;
+      try {
+        if (rootEl) lucide.createIcons({ root: rootEl });
+        else lucide.createIcons();
+      } catch {
+        try { lucide.createIcons(); } catch {}
+      }
+    }
+    function paginateStaticList(rows, key) {
+      const cfg = staticTablePagination[key] || { page: 1, pageSize: 50 };
+      const total = rows.length;
+      if (total === 0) return { slice: [], safePage: 1, totalPages: 1, startIdx: 0, endIdx: 0 };
+      if (!cfg.pageSize || cfg.pageSize <= 0) {
+        cfg.page = 1;
+        return { slice: rows, safePage: 1, totalPages: 1, startIdx: 1, endIdx: total };
+      }
+      const totalPages = Math.max(1, Math.ceil(total / cfg.pageSize));
+      const safePage = Math.min(Math.max(1, cfg.page), totalPages);
+      cfg.page = safePage;
+      const start = (safePage - 1) * cfg.pageSize;
+      const end = Math.min(total, start + cfg.pageSize);
+      return { slice: rows.slice(start, end), safePage, totalPages, startIdx: start + 1, endIdx: end };
+    }
+    function setStaticTablePage(key, nextPage, renderFnName, scrollContainerId) {
+      if (!staticTablePagination[key]) return;
+      staticTablePagination[key].page = Math.max(1, parseInt(nextPage, 10) || 1);
+      if (typeof window[renderFnName] === "function") window[renderFnName]();
+      if (scrollContainerId) {
+        const sc = document.getElementById(scrollContainerId);
+        if (sc) sc.scrollTop = 0;
+      }
+    }
+    function setStaticTablePageSize(key, nextSize, renderFnName, scrollContainerId) {
+      if (!staticTablePagination[key]) return;
+      staticTablePagination[key].pageSize = parseInt(nextSize, 10) || 0;
+      staticTablePagination[key].page = 1;
+      if (typeof window[renderFnName] === "function") window[renderFnName]();
+      if (scrollContainerId) {
+        const sc = document.getElementById(scrollContainerId);
+        if (sc) sc.scrollTop = 0;
+      }
+    }
+    function renderStaticPaginationBar(containerId, key, totalItems, label, renderFnName, scrollContainerId = "") {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (!totalItems || totalItems <= 0) {
+        el.innerHTML = "";
+        return;
+      }
+      const cfg = staticTablePagination[key] || { page: 1, pageSize: 50 };
+      const totalPages = !cfg.pageSize || cfg.pageSize <= 0 ? 1 : Math.max(1, Math.ceil(totalItems / cfg.pageSize));
+      const safePage = Math.min(Math.max(1, cfg.page), totalPages);
+      const startIdx = !cfg.pageSize || cfg.pageSize <= 0 ? 1 : (safePage - 1) * cfg.pageSize + 1;
+      const endIdx = !cfg.pageSize || cfg.pageSize <= 0 ? totalItems : Math.min(totalItems, safePage * cfg.pageSize);
+      const opts = [
+        { v: 25, l: "25" },
+        { v: 50, l: "50" },
+        { v: 100, l: "100" },
+        { v: 250, l: "250" },
+        { v: 0, l: "All" },
+      ].map(o => `<option value="${o.v}" ${cfg.pageSize === o.v ? "selected" : ""}>${o.l}</option>`).join("");
+      const scArg = scrollContainerId ? `'${scrollContainerId}'` : "''";
+      el.innerHTML = `
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50/90 dark:bg-[#161616] border border-slate-200 dark:border-[#262626] text-[11px] text-slate-600 dark:text-neutral-300">
+          <div class="font-mono tabular-nums">
+            Showing <strong class="text-slate-900 dark:text-white">${startIdx}–${endIdx}</strong> of <strong class="text-slate-900 dark:text-white">${totalItems}</strong> ${label}
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center space-x-1.5">
+              <span class="text-slate-500 dark:text-neutral-400">Rows:</span>
+              <select onchange="setStaticTablePageSize('${key}', this.value, '${renderFnName}', ${scArg})" class="px-2 py-0.5 rounded-lg bg-white dark:bg-[#121212] border border-slate-300 dark:border-[#2e2e2e] text-[11px] font-semibold text-slate-800 dark:text-neutral-200 cursor-pointer">
+                ${opts}
+              </select>
+            </label>
+            ${totalPages > 1 ? `
+              <div class="inline-flex items-center space-x-1">
+                <button type="button" ${safePage <= 1 ? "disabled" : ""} onclick="setStaticTablePage('${key}', ${safePage - 1}, '${renderFnName}', ${scArg})" class="px-2 py-0.5 rounded-lg bg-white dark:bg-[#1e1e1e] border border-slate-300 dark:border-[#2e2e2e] font-semibold disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-[#282828] cursor-pointer disabled:cursor-not-allowed">Prev</button>
+                <span class="px-1.5 font-mono tabular-nums">${safePage} / ${totalPages}</span>
+                <button type="button" ${safePage >= totalPages ? "disabled" : ""} onclick="setStaticTablePage('${key}', ${safePage + 1}, '${renderFnName}', ${scArg})" class="px-2 py-0.5 rounded-lg bg-white dark:bg-[#1e1e1e] border border-slate-300 dark:border-[#2e2e2e] font-semibold disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-[#282828] cursor-pointer disabled:cursor-not-allowed">Next</button>
+              </div>
+            ` : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
     // INITIALIZATION & PERIODIC AUTO-POLLING
     // ==========================================
     initPwaSupport();
@@ -20917,8 +21113,9 @@ function ensureOneTimePaymentHeaders(sheet) {
     syncLiveIrRfpReqFromGSheet(false);
     renderOverviewTwoColumn();
 
-    // Auto-polling every 25 seconds: keep statuses & announcements perfectly fresh!
+    // Auto-polling every 25 seconds: skip when browser tab is hidden to avoid background CPU/DOM work
     setInterval(() => {
+      if (document.hidden) return;
       syncAnnouncementFromDoc(false);
       syncLivePaymentRequestsFromGSheet(false);
       syncLiveEnrollmentsFromGSheet(false);
