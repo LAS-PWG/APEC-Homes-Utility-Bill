@@ -24,6 +24,7 @@ This package is pre-configured and ready for 1-click static & PWA-installable de
 - `OneTimePayment_Isolated_AppsScript.js`: Standalone isolated Google Apps Script exclusively for One-Time Bill Payment (`One Time Bill Payments` tab + personal Drive folder `1u7lR6OCbzoYfmLXe4TGeQ2LyGJiLHDa5`).
 - `GoogleAppsScript_Code.js`: Master All-Uploads Google Apps Script covering Bill Payment Requests, Enrollments, and One-Time Payments.
 - `PATCH_NOTES.txt`: Complete version history and release changelog.
+- `WORKFLOW_UI_UX_DATAFLOW.md` & `ui-snapshots/`: Complete living Workflow, UI/UX & Data-Flow Blueprint (self-contained Markdown report with all 15 feature UI snapshots embedded offline, downloadable directly from the Administrator Packages menu).
 - `README.md`: Deployment instructions and architecture guide.
 
 ---
