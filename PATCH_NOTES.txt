@@ -6,6 +6,21 @@ Note: This file is bundled in all deployment packages (GitHub Pages, Netlify,
 Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release.
 
 --------------------------------------------------------------------------------
+[v3.7.0] - 2026-12-22 — Running Historical Account Status (Account_Status_History), Inactive Account Blocking, SmartDateInput & Package Parity
+--------------------------------------------------------------------------------
+1. Running Historical Account Status Ledger (`Account_Status_History` on Admin Sheet `1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY`):
+   - Stores append-only account status transitions (`Timestamp | Account Number | Status | Effective Date | Changed By | Reason / Notes | Site | Biller`) on the Admin spreadsheet — NEVER touches the Billers upload spreadsheet (`1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA`).
+   - Both the Original Production Portal (React + Standalone Static HTML) and the Sandbox Redesign (`?sandbox=1`) read `Account_Status_History` via GViz (with a `UserData` fallback header guard) and derive every account's current status strictly from its latest history row.
+   - Added clickable status pills and a **Running Status History** modal in Accounts Management so Administrators can append Active/Inactive transitions with an Effective Date and Reason/Notes and inspect the full audit trail.
+2. Strict Inactive Account Blocking & Reporting Controls (Production + Sandbox + Static HTML):
+   - Blocked `Inactive` accounts from selection, blur lookup, quick-file (`+ File RBP`) shortcuts, and form submission in **Request Bill Payment** — typing an inactive account displays an explicit `Blocked · Inactive` warning banner/row.
+   - Excluded `Inactive` accounts by default from **Account History (12-Month Matrix)** and **Due & Lapsed Tracker** reports so active billing KPIs stay accurate, with an on-demand **`Include Inactive (N)`** toggle button and red `INACTIVE` row badges when toggled on.
+3. Unified Apps Script (`v3.7.0-account-status-history`) & Reliability Upgrades:
+   - Upgraded `Dedicated_AI_AppsScript.js` and the built-in script generator with `ensureAccountStatusHistorySheet`, `doGet` `accountStatusHistoryEnabled`/`accountStatusHistoryRows`, and `doPost` `action: 'appendAccountStatus'`.
+   - Added `SmartDateInput` across production & sandbox forms (`YYYY-MM-DD`, `MM/DD/YYYY`, `Nov 15 2026`, quick `Today` / `+7d` / `+15d` chips, and native calendar picker) and eliminated duplicate React list keys in User Management and Historical Payment Timeline.
+   - Bumped PWA Service Worker cache (`apechomes-utility-shell-v3.7.0`), synchronized `public/single-index.html` = `docs/index.html` = `docs/404.html` (`3/3` byte-identical), refreshed `WORKFLOW_UI_UX_DATAFLOW.md` (with all 15 UI snapshots), and rebuilt all deployment `.zip` packages.
+
+--------------------------------------------------------------------------------
 [v3.6.3] - 2026-12-15 — Adaptive PWA Top-Bar Theming (Portal Theme Priority over OS System Theme)
 --------------------------------------------------------------------------------
 1. Adaptive `Portal > OS` Installed Web App Title Bar (`index.html`, `src/App.tsx`, `public/single-index.html`, `manifest.webmanifest`, `sw.js`):

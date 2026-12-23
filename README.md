@@ -1,17 +1,17 @@
-# APEC Homes Utility Bill Submission — Hosting-Ready Multi-File Package (v3.6.3)
+# APEC Homes Utility Bill Submission — Hosting-Ready Multi-File Package (v3.7.0)
 
 This package is pre-configured and ready for 1-click static & PWA-installable deployment on **GitHub Pages**, **Netlify**, **Vercel**, **Google Sites**, or any static web host.
 
 ## Included Files
-- `index.html`: Fully self-contained, responsive APEC Homes Utility Bill Submission Portal (`v3.6.3`) with full feature parity to the live React preview:
+- `index.html`: Fully self-contained, responsive APEC Homes Utility Bill Submission Portal (`v3.7.0`) with full feature parity to the live React preview:
   1. **Authentication & Optional "Remember Me" Persistence** (preserves existing SHA-256 / Google Sheet `UserData` auth with dummy test seeds removed; persists session in `localStorage` when checked or `sessionStorage` when unchecked, with live `BANNED`/`RETIRED` revocation checks and zero plain-text password storage)
   2. **Portal Overview & Quick Actions** (live Announcements sync, 6 workflow quick-action cards including One-Time Bill Payment & Status, Upcoming Due Dates & Lapsed Accounts panels, resolution-adaptive PC Wide layout, and 6 selectable themes)
-  3. **Request Bill Payment** (Power & Water filing with strict file naming `billmonth_accountnumber_duedate`, anti-double-posting lock, and **2-Step Timeline Duplicate / Same-Month Safeguard**: Step 1 inline warning + confirmation -> Step 2 full Existing Account Ledger + randomized strictly case-sensitive confirmation phrase with copy/paste disabled)
+  3. **Request Bill Payment** (Power & Water filing with strict file naming `billmonth_accountnumber_duedate`, active-account enforcement that blocks `Inactive` accounts with an explicit `Blocked · Inactive` warning, anti-double-posting lock, and **2-Step Timeline Duplicate / Same-Month Safeguard**: Step 1 inline warning + confirmation -> Step 2 full Existing Account Ledger + randomized strictly case-sensitive confirmation phrase with copy/paste disabled)
   4. **View Request Bill Payment Status** (live Google Sheet + `LUT_RBP_Status` + `AI_SOA_Extractions` sync, automatic **revert-to-`PENDING`** when cleared process statuses become empty in `LUT_RBP_Status`, dedicated **`Actions`** column between `Request ID` and `Requestor` with `Inspect / Edit`, mod-gated `Timeline` & `12-Mo Ledger` buttons, Admin/Mod **`Wrong Attachments (N)`** toggle filter, Viber Number kept in Inspector detail view, Split-Screen Request Inspector with upgraded `₱0.00` Free-Tier AI Statement Reader — reusable Tesseract worker, temporary grayscale/contrast OCR preprocessing, visual PDF token sorting, early-stop, landscape orientation fix, Newest → Earliest batch scan, Admin Override `✓ Mark Verified` / `⚠ Tag Wrong Attachment`, and Mod-Access-gated `CANCEL` / `REJECTED` visibility)
   5. **Enroll New Utility Bill & View Enrollment Status** (unique `ENR-...` IDs, dual Google Drive attachment uploads, live ledger, and Split-Screen Inspector)
   6. **One-Time Bill Payment & Status (`EXP_ONETIME_PAYMENT` / Module 5)** (strict JPEG/PNG/PDF upload validation, sequential 3-file Google Drive uploads via `uploadOneTimeFile`, verified Google Sheet row write to `"One Time Bill Payments"`, lossless reading of existing & manual GSheet rows, separated `RFP No.` and `RFP Date` columns, and clickable attachments for authorized moderators)
-  7. **Admin Actions & System Setup (4-Module Filtered Layout)** (`1. Regular Bill & Enrollment`, `2. One-Time Bill Payment`, `3. Free AI Statement Reader`, `4. Users & Biller Accounts`) plus User Management (SHA-256 passwords & `[MODS:...]` RBAC) and Account Management (`Billers` / `FILEDBY`)
-  8. **Live-Synced Reports** (User Activity Report with Wrong Attachments & One-Time Payments metrics/filters, Account History 12-Month Matrix with `WRONG ATT` badges/filter, Due & Lapsed Tracker, Historical Payment Timeline modal, automatic live Google Sheets refresh on tab open + manual Refresh buttons, and 1-click CSV exports)
+  7. **Admin Actions & System Setup (4-Module Filtered Layout)** (`1. Regular Bill & Enrollment`, `2. One-Time Bill Payment`, `3. Free AI Statement Reader`, `4. Users & Biller Accounts`) plus User Management (SHA-256 passwords & `[MODS:...]` RBAC) and Account Management (`Billers` / `FILEDBY` + **Running Account Status History** modal writing to `Account_Status_History`)
+  8. **Live-Synced Reports** (User Activity Report with Wrong Attachments & One-Time Payments metrics/filters, Account History 12-Month Matrix & Due & Lapsed Tracker with default inactive-account exclusion + **`Include Inactive (N)`** toggle and red `INACTIVE` badges, Historical Payment Timeline modal, automatic live Google Sheets refresh on tab open + manual Refresh buttons, and 1-click CSV exports)
 - `404.html`: SPA fallback route for GitHub Pages (identical standalone copy of `index.html`).
 - `manifest.webmanifest`, `sw.js`, `pwa-icon-192.png`, `pwa-icon-512.png`, `pwa-icon-maskable-512.png`: Progressive Web App (PWA) manifest (with adaptive `portal > OS` title-bar theming across all 6 portal themes + OS Light/Dark fallback), Network-First app-shell Service Worker (strictly Network-Only for Google Sheets / Apps Script / Drive), and launcher icons so the portal works as a regular browser web app AND can be installed as a standalone desktop/mobile app on GitHub Pages, Netlify, and Vercel.
 - `_redirects`: SPA rewrite rule (`/* /index.html 200`) for Netlify.
@@ -20,7 +20,7 @@ This package is pre-configured and ready for 1-click static & PWA-installable de
 - `.nojekyll`: Bypasses Jekyll processing on GitHub Pages so files starting with `_` (like `_redirects`) are served properly.
 - `apechomes-logo.png`: High-resolution APEC Homes brand logo asset.
 - `favicon.png`: Official APEC Homes Bill Submission browser tab icon.
-- `Dedicated_AI_AppsScript.js`: Unified Google Apps Script handling `UserData`, `Announcements`, `AI_SOA_Extractions`, text-only cell edits, and One-Time Bill Payment sequential Drive uploads + verified sheet writes.
+- `Dedicated_AI_AppsScript.js`: Unified Google Apps Script (`v3.7.0-account-status-history`) handling `UserData`, `Announcements`, `Account_Status_History`, `AI_SOA_Extractions`, text-only cell edits, and One-Time Bill Payment sequential Drive uploads + verified sheet writes.
 - `OneTimePayment_Isolated_AppsScript.js`: Standalone isolated Google Apps Script exclusively for One-Time Bill Payment (`One Time Bill Payments` tab + personal Drive folder `1u7lR6OCbzoYfmLXe4TGeQ2LyGJiLHDa5`).
 - `GoogleAppsScript_Code.js`: Master All-Uploads Google Apps Script covering Bill Payment Requests, Enrollments, and One-Time Payments.
 - `PATCH_NOTES.txt`: Complete version history and release changelog.
@@ -53,7 +53,8 @@ This package is pre-configured and ready for 1-click static & PWA-installable de
   - Tab `IR_RFPReq` (Historical payment timeline & same-month duplicate verification)
   - Tab `New Bill Endorsement` (Utility bill enrollment ledger)
   - Tab `One Time Bill Payments` (17-column One-Time Bill Payment ledger synced with Drive folder `1u7lR6OCbzoYfmLXe4TGeQ2LyGJiLHDa5`)
-- **User Database, Announcements & AI Extractions Spreadsheet**: `1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY`
+- **User Database, Announcements, Account Status History & AI Extractions Spreadsheet**: `1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY`
   - Tab `UserData` (User credentials, roles, module permissions `[MODS:...]`, email, viber, site)
   - Tab `Announcements` (Live portal overview announcements)
+  - Tab `Account_Status_History` (Append-only running audit log for Active/Inactive utility account transitions — latest row determines current status without touching the Billers upload sheet)
   - Tab `AI_SOA_Extractions` (Dedicated Free AI Statement Reader extraction cache keyed by Request ID)

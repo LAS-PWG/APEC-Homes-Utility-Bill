@@ -1258,25 +1258,25 @@
 
           <div id="adminPackagesMenu" class="hidden absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-[#2e2e2e] shadow-2xl p-2 z-50 text-left animate-fade-in">
             <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-100 dark:border-[#262626] mb-1">
-              Deployment Packages (v3.6.3)
+              Deployment Packages (v3.7.0)
             </div>
-            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.6.3" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.7.0" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
               <span>1. Static Hosting Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-blue-500"></i>
             </a>
             <div class="px-3 -mt-1 mb-1 text-[10px] text-neutral-400 dark:text-neutral-500">
               GitHub Pages, Netlify, Vercel, Google Sites &amp; PWA
             </div>
-            <a href="./apechomes-bill-submission-source.zip?v=3.6.3" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-source.zip?v=3.7.0" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
               <span>2. Full Source Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-purple-500"></i>
             </a>
             <div class="border-t border-neutral-100 dark:border-[#262626] mt-1 pt-1 space-y-0.5">
-              <a href="./index.html?v=3.6.3" download="google-sites-embed.html" onclick="if(location.pathname.endsWith('single-index.html'))this.href='./single-index.html?v=3.6.3';" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+              <a href="./index.html?v=3.7.0" download="google-sites-embed.html" onclick="if(location.pathname.endsWith('single-index.html'))this.href='./single-index.html?v=3.7.0';" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
                 <span>Direct Google Sites HTML File</span>
                 <i data-lucide="file-text" class="w-3 h-3"></i>
               </a>
-              <a href="./WORKFLOW_UI_UX_DATAFLOW.md?v=3.6.3" download="APECHOMES_Workflow_UI_UX_DataFlow.md" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors" title="Self-contained Markdown report with 15 embedded feature UI snapshots">
+              <a href="./WORKFLOW_UI_UX_DATAFLOW.md?v=3.7.0" download="APECHOMES_Workflow_UI_UX_DataFlow.md" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors" title="Self-contained Markdown report with 15 embedded feature UI snapshots">
                 <span>Workflow UI/UX &amp; Data-Flow (.md)</span>
                 <i data-lucide="file-text" class="w-3 h-3"></i>
               </a>
@@ -4042,6 +4042,9 @@ Submit and track your monthly utility payments directly through your account.</p
                 <button type="button" id="repAcctSearchClearBtn" onclick="clearSearchInput('repAcctSearchInput','repAcctSearchClearBtn','renderAccountHistoryReport')" class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-1 text-slate-400 hover:text-slate-700 dark:hover:text-white text-sm font-bold cursor-pointer" title="Clear search">&times;</button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="repAcctIncludeInactiveBtn" onclick="toggleRepAcctIncludeInactive()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] text-xs font-semibold cursor-pointer transition-colors" title="Inactive accounts are excluded by default so reports track active utility billing">
+                  Include Inactive (0)
+                </button>
                 <button type="button" id="repAcctResetFiltersBtn" onclick="resetAccountHistoryFilters()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold cursor-pointer">
                   Reset All Filters
                 </button>
@@ -4263,6 +4266,9 @@ Submit and track your monthly utility payments directly through your account.</p
                   <select id="repDueBillerFilterSelect" onchange="renderDueLapsedReport()" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-xs text-slate-800 dark:text-neutral-200">
                     <option value="All">All Billers</option>
                   </select>
+                  <button id="repDueIncludeInactiveBtn" type="button" onclick="toggleRepDueIncludeInactive()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors" title="Inactive accounts are excluded by default so due/lapsed monitoring tracks active billing">
+                    Inactive (0)
+                  </button>
                   <button id="repDueResetFiltersBtn" type="button" onclick="resetDueLapsedFilters()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold whitespace-nowrap cursor-pointer">
                     Reset
                   </button>
@@ -5470,6 +5476,68 @@ Submit and track your monthly utility payments directly through your account.</p
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 3B. RUNNING ACCOUNT STATUS HISTORY MODAL (Account_Status_History on Admin Sheet) -->
+  <div id="accountStatusHistoryModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-royal-900 border border-slate-200 dark:border-royal-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-royal-800">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4 text-blue-500"></i>
+            <span>Account Status &amp; Running History</span>
+          </h3>
+          <p id="statusModalAccountSubtitle" class="text-xs text-slate-500 dark:text-royal-300 mt-0.5 font-mono">—</p>
+        </div>
+        <button type="button" onclick="closeAccountStatusHistoryModal()" class="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/50 text-[11px] text-blue-800 dark:text-blue-200">
+        Changes append a new audit row to <span class="font-mono font-bold">Account_Status_History</span> on the Admin sheet (<span class="font-mono">1YvMBpPb3s...</span>). The system always derives each account's current status from its latest history entry without touching the Billers upload sheet.
+      </div>
+
+      <form id="accountStatusHistoryForm" onsubmit="handleAccountStatusHistorySubmit(event)" class="space-y-3 bg-slate-50 dark:bg-royal-950/60 p-4 rounded-xl border border-slate-200 dark:border-royal-800">
+        <input type="hidden" id="statusModalAccNo" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-royal-200 uppercase mb-1">New Status</label>
+            <select id="statusModalNewStatus" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-royal-950 border border-slate-300 dark:border-royal-700 text-xs font-semibold">
+              <option value="Active">Active (Allowed in Bill Filing &amp; Reports)</option>
+              <option value="Inactive">Inactive (Blocked in Bill Filing &amp; Excluded from Default Reports)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-royal-200 uppercase mb-1">Effective Date</label>
+            <input type="date" id="statusModalEffectiveDate" required class="w-full px-3 py-2 rounded-xl bg-white dark:bg-royal-950 border border-slate-300 dark:border-royal-700 text-xs font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-royal-200 uppercase mb-1">Reason / Notes</label>
+          <input type="text" id="statusModalReason" placeholder="e.g., Disconnected meter, Transferred to HOA, Reactivated service..." class="w-full px-3 py-2 rounded-xl bg-white dark:bg-royal-950 border border-slate-300 dark:border-royal-700 text-xs" />
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <span id="statusModalSaveNotice" class="text-[11px] font-medium text-slate-500 dark:text-royal-300"></span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeAccountStatusHistoryModal()" class="px-3.5 py-2 rounded-xl text-xs text-slate-600 dark:text-royal-200 hover:bg-slate-200/70 dark:hover:bg-royal-800 cursor-pointer">
+              Close
+            </button>
+            <button type="submit" id="statusModalSaveBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-md cursor-pointer">
+              Append Status Change
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-royal-300">Running Status Audit Log</h4>
+          <span id="statusModalHistoryCount" class="text-[11px] font-mono text-slate-400">0 entries</span>
+        </div>
+        <div id="statusModalHistoryList" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1"></div>
+      </div>
     </div>
   </div>
 
@@ -6821,6 +6889,290 @@ function ensureOneTimePaymentHeaders(sheet) {
         if (Array.isArray(parsedB) && parsedB.length > 0) billers = parsedB;
       }
     } catch(e) {}
+
+    // Running Historical Account Status (Admin Sheet: 1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY -> Account_Status_History)
+    const ACCOUNT_STATUS_HISTORY_SPREADSHEET_ID = "1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY";
+    const ACCOUNT_STATUS_HISTORY_SHEET_NAME = "Account_Status_History";
+    const ACCOUNT_STATUS_HISTORY_STORAGE_KEY = "apechomes_account_status_history_v1";
+
+    let accountStatusHistory = [];
+    try {
+      const savedAsh = localStorage.getItem(ACCOUNT_STATUS_HISTORY_STORAGE_KEY);
+      if (savedAsh) {
+        const parsedAsh = JSON.parse(savedAsh);
+        if (Array.isArray(parsedAsh)) accountStatusHistory = parsedAsh;
+      }
+    } catch(e) {}
+
+    function normalizeAcctStatusKey(acc) {
+      return String(acc || "").replace(/^'+/, "").replace(/[\s\-_]/g, "").toLowerCase();
+    }
+
+    function isAccountInactive(billerObj) {
+      return String(billerObj?.status || "Active").trim().toLowerCase() === "inactive";
+    }
+
+    function getAccountStatusHistoryList(accNo) {
+      const key = normalizeAcctStatusKey(accNo);
+      if (!key) return [];
+      return accountStatusHistory
+        .filter(e => normalizeAcctStatusKey(e.accountNumber) === key)
+        .sort((a, b) => {
+          const da = String(a.effectiveDate || "");
+          const db = String(b.effectiveDate || "");
+          if (da !== db) return db.localeCompare(da);
+          const ta = Date.parse(a.timestamp || "") || 0;
+          const tb = Date.parse(b.timestamp || "") || 0;
+          if (ta !== tb) return tb - ta;
+          return (b._rowIndex || 0) - (a._rowIndex || 0);
+        });
+    }
+
+    function getLatestAccountStatusEntry(accNo) {
+      const list = getAccountStatusHistoryList(accNo);
+      return list.length > 0 ? list[0] : null;
+    }
+
+    function applyRunningAccountStatusesStatic(list) {
+      if (!Array.isArray(list)) return [];
+      const latestMap = new Map();
+      accountStatusHistory.forEach((entry, idx) => {
+        const key = normalizeAcctStatusKey(entry.accountNumber);
+        if (!key) return;
+        const candidate = { ...entry, _order: entry._rowIndex || idx + 1 };
+        const prev = latestMap.get(key);
+        if (!prev) {
+          latestMap.set(key, candidate);
+          return;
+        }
+        const da = String(prev.effectiveDate || "");
+        const db = String(candidate.effectiveDate || "");
+        if (db > da) {
+          latestMap.set(key, candidate);
+        } else if (db === da) {
+          const ta = Date.parse(prev.timestamp || "") || 0;
+          const tb = Date.parse(candidate.timestamp || "") || 0;
+          if (tb > ta || (tb === ta && candidate._order >= prev._order)) {
+            latestMap.set(key, candidate);
+          }
+        }
+      });
+      return list.map(b => {
+        const latest = latestMap.get(normalizeAcctStatusKey(b.accountNumber));
+        if (!latest) return b;
+        const resolvedStatus = String(latest.status || "").trim().toLowerCase() === "inactive" ? "Inactive" : "Active";
+        return {
+          ...b,
+          status: resolvedStatus,
+          statusUpdatedAt: latest.effectiveDate || latest.timestamp || b.lastUpdated,
+          statusReason: latest.reason || "",
+          statusChangedBy: latest.changedBy || ""
+        };
+      });
+    }
+
+    async function fetchAccountStatusHistoryFromGviz() {
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${ACCOUNT_STATUS_HISTORY_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(ACCOUNT_STATUS_HISTORY_SHEET_NAME)}&_cb=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) return accountStatusHistory;
+        const raw = await res.text();
+        const match = raw.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+        if (!match || !match[1]) return accountStatusHistory;
+        const data = JSON.parse(match[1]);
+        const cols = (data.table?.cols || []).map(c => String(c?.label || "").trim().toLowerCase());
+        // GViz fallback guard: if tab does not exist yet, Google returns first tab (UserData)
+        const looksLikeUserData = cols.some(l => l.includes("user id") || l.includes("current password") || l.includes("user name"));
+        const hasAccountCol = cols.some(l => l.includes("account"));
+        const hasStatusCol = cols.some(l => l.includes("status"));
+        if (looksLikeUserData || (!hasAccountCol && !hasStatusCol)) {
+          return accountStatusHistory;
+        }
+        const rows = data.table?.rows || [];
+        const parsed = [];
+        const cellVal = (c, i) => {
+          if (!c || !c[i]) return "";
+          const f = c[i].f;
+          const v = c[i].v;
+          return String(f !== undefined && f !== null ? f : (v !== undefined && v !== null ? v : "")).trim();
+        };
+        for (let i = 0; i < rows.length; i++) {
+          const c = rows[i]?.c;
+          if (!c) continue;
+          const ts = cellVal(c, 0);
+          const acc = cellVal(c, 1).replace(/^'+/, "");
+          const stRaw = cellVal(c, 2);
+          const eff = cellVal(c, 3);
+          const by = cellVal(c, 4);
+          const reason = cellVal(c, 5);
+          const site = cellVal(c, 6);
+          const billerName = cellVal(c, 7);
+          if (!acc || acc.toLowerCase() === "account number") continue;
+          const st = stRaw.toLowerCase() === "inactive" ? "Inactive" : "Active";
+          parsed.push({
+            timestamp: ts || new Date().toISOString(),
+            accountNumber: acc,
+            status: st,
+            effectiveDate: eff || (ts ? ts.slice(0, 10) : new Date().toISOString().slice(0, 10)),
+            changedBy: by || "System",
+            reason,
+            site,
+            biller: billerName,
+            _rowIndex: i + 2
+          });
+        }
+        // Merge any local pending entries not yet reflected in sheet
+        const sheetKeys = new Set(parsed.map(e => `${normalizeAcctStatusKey(e.accountNumber)}|${e.status}|${e.effectiveDate}|${e.reason}`));
+        const localOnly = accountStatusHistory.filter(e => e._pending && !sheetKeys.has(`${normalizeAcctStatusKey(e.accountNumber)}|${e.status}|${e.effectiveDate}|${e.reason}`));
+        accountStatusHistory = [...parsed, ...localOnly];
+        localStorage.setItem(ACCOUNT_STATUS_HISTORY_STORAGE_KEY, JSON.stringify(accountStatusHistory));
+        return accountStatusHistory;
+      } catch (err) {
+        console.warn("Account_Status_History GViz fetch notice:", err);
+        return accountStatusHistory;
+      }
+    }
+
+    async function appendAccountStatusChangeStatic({ accountNumber, status, effectiveDate, reason, site, biller }) {
+      const normalizedStatus = String(status || "").trim().toLowerCase() === "inactive" ? "Inactive" : "Active";
+      const effDate = effectiveDate || new Date().toISOString().slice(0, 10);
+      const changedBy = currentUser ? `${currentUser.fullName || currentUser.username} (${currentUser.userId})` : "Administrator";
+      const entry = {
+        timestamp: new Date().toISOString(),
+        accountNumber: String(accountNumber || "").trim(),
+        status: normalizedStatus,
+        effectiveDate: effDate,
+        changedBy,
+        reason: String(reason || "").trim(),
+        site: site || "",
+        biller: biller || "",
+        _rowIndex: Date.now(),
+        _pending: true
+      };
+      accountStatusHistory = [...accountStatusHistory, entry];
+      localStorage.setItem(ACCOUNT_STATUS_HISTORY_STORAGE_KEY, JSON.stringify(accountStatusHistory));
+
+      billers = applyRunningAccountStatusesStatic(billers);
+      localStorage.setItem("apechomes_billers_catalog_v2", JSON.stringify(billers));
+
+      const targetWebhook = USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL;
+      if (targetWebhook && !targetWebhook.includes("YOUR_USER_SCRIPT_URL_HERE")) {
+        try {
+          await fetch(targetWebhook, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "appendAccountStatus",
+              spreadsheetId: ACCOUNT_STATUS_HISTORY_SPREADSHEET_ID,
+              accountNumber: entry.accountNumber,
+              status: entry.status,
+              effectiveDate: entry.effectiveDate,
+              changedBy: entry.changedBy,
+              reason: entry.reason,
+              site: entry.site,
+              biller: entry.biller
+            })
+          });
+        } catch (err) {
+          console.warn("appendAccountStatus webhook error:", err);
+        }
+      }
+
+      renderAccountDropdown();
+      if (currentTab === "account-management") renderAccountsManagementTable();
+      if (currentTab === "report-account-history") renderAccountHistoryReport();
+      if (currentTab === "report-due-lapsed" && typeof renderDueLapsedReport === "function") renderDueLapsedReport();
+      if (typeof renderOverviewTwoColumn === "function") renderOverviewTwoColumn();
+      return entry;
+    }
+
+    function openAccountStatusHistoryModal(accNo) {
+      const b = billers.find(x => normalizeAcctStatusKey(x.accountNumber) === normalizeAcctStatusKey(accNo));
+      if (!b) return;
+      const modal = document.getElementById("accountStatusHistoryModal");
+      if (!modal) return;
+      document.getElementById("statusModalAccNo").value = b.accountNumber;
+      const sub = document.getElementById("statusModalAccountSubtitle");
+      if (sub) sub.innerText = `${b.accountNumber} · ${b.site} · ${b.billerName} (Current: ${isAccountInactive(b) ? "INACTIVE" : "ACTIVE"})`;
+      const sel = document.getElementById("statusModalNewStatus");
+      if (sel) sel.value = isAccountInactive(b) ? "Active" : "Inactive";
+      const eff = document.getElementById("statusModalEffectiveDate");
+      if (eff) eff.value = new Date().toISOString().slice(0, 10);
+      const rsn = document.getElementById("statusModalReason");
+      if (rsn) rsn.value = "";
+      const note = document.getElementById("statusModalSaveNotice");
+      if (note) note.innerText = "";
+      renderAccountStatusModalHistory(b.accountNumber);
+      modal.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAccountStatusHistoryModal() {
+      const modal = document.getElementById("accountStatusHistoryModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function renderAccountStatusModalHistory(accNo) {
+      const listEl = document.getElementById("statusModalHistoryList");
+      const countEl = document.getElementById("statusModalHistoryCount");
+      if (!listEl) return;
+      const hist = getAccountStatusHistoryList(accNo);
+      if (countEl) countEl.innerText = `${hist.length} ${hist.length === 1 ? "entry" : "entries"}`;
+      if (hist.length === 0) {
+        listEl.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-slate-200 dark:border-royal-800 text-center text-xs text-slate-400">No historical status changes logged yet — account defaults to <span class="font-bold text-emerald-600 dark:text-emerald-400">Active</span>.</div>`;
+        return;
+      }
+      listEl.innerHTML = hist.map((h, i) => {
+        const isInact = String(h.status || "").toLowerCase() === "inactive";
+        return `
+          <div class="p-3 rounded-xl border ${i === 0 ? "bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800/60" : "bg-white dark:bg-royal-950/40 border-slate-200 dark:border-royal-800"} flex items-start justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isInact ? "bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"}">${escapeHtml(h.status)}</span>
+                ${i === 0 ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-blue-500/15 text-blue-600 dark:text-blue-400">Current</span>` : ""}
+                <span class="text-[11px] font-mono font-semibold text-slate-700 dark:text-neutral-200">Effective: ${escapeHtml(h.effectiveDate || "—")}</span>
+              </div>
+              <div class="text-xs text-slate-700 dark:text-neutral-300">${escapeHtml(h.reason || "No reason specified")}</div>
+              <div class="text-[10px] font-mono text-slate-400">By ${escapeHtml(h.changedBy || "System")} · ${escapeHtml((h.timestamp || "").slice(0, 19).replace("T", " "))}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleAccountStatusHistorySubmit(e) {
+      e.preventDefault();
+      const accNo = document.getElementById("statusModalAccNo")?.value || "";
+      const newStatus = document.getElementById("statusModalNewStatus")?.value || "Active";
+      const effDate = document.getElementById("statusModalEffectiveDate")?.value || new Date().toISOString().slice(0, 10);
+      const reason = document.getElementById("statusModalReason")?.value || "";
+      const btn = document.getElementById("statusModalSaveBtn");
+      const note = document.getElementById("statusModalSaveNotice");
+      const b = billers.find(x => normalizeAcctStatusKey(x.accountNumber) === normalizeAcctStatusKey(accNo));
+      if (!b) return;
+      if (btn) btn.disabled = true;
+      if (note) note.innerText = "Saving to Account_Status_History...";
+      await appendAccountStatusChangeStatic({
+        accountNumber: b.accountNumber,
+        status: newStatus,
+        effectiveDate: effDate,
+        reason,
+        site: b.site,
+        biller: b.billerName
+      });
+      if (btn) btn.disabled = false;
+      if (note) note.innerText = `Saved ${newStatus} (effective ${effDate})`;
+      const sub = document.getElementById("statusModalAccountSubtitle");
+      if (sub) sub.innerText = `${b.accountNumber} · ${b.site} · ${b.billerName} (Current: ${newStatus.toUpperCase()})`;
+      const rsn = document.getElementById("statusModalReason");
+      if (rsn) rsn.value = "";
+      renderAccountStatusModalHistory(b.accountNumber);
+    }
+
+    if (billers.length > 0 && accountStatusHistory.length > 0) {
+      billers = applyRunningAccountStatusesStatic(billers);
+    }
 
     // Payment Requests (Request Bill Payments)
     let paymentRequests = [];
@@ -8238,17 +8590,18 @@ function ensureOneTimePaymentHeaders(sheet) {
       if (viberInput && !viberInput.value) viberInput.value = currentUser.viberNumber || "";
     }
 
-    function renderAccountDropdown(filtered) {
+    function renderAccountDropdown(filtered, inactiveMatches) {
       const listEl = document.getElementById("accountDropdownList");
       if (!listEl) return;
-      const items = filtered || billers;
+      const items = (filtered || billers).filter(b => !isAccountInactive(b));
+      const blockedItems = Array.isArray(inactiveMatches) ? inactiveMatches : [];
 
-      if (items.length === 0) {
-        listEl.innerHTML = `<div class="p-3 text-xs text-slate-400 dark:text-neutral-500 italic text-center">No matching accounts found</div>`;
+      if (items.length === 0 && blockedItems.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-xs text-slate-400 dark:text-neutral-500 italic text-center">No active matching accounts found</div>`;
         return;
       }
 
-      listEl.innerHTML = items.slice(0, 100).map(b => `
+      const activeHtml = items.slice(0, 100).map(b => `
         <div 
           onclick="selectAccountItem('${escapeHtml(b.accountNumber)}', '${escapeHtml(b.site)}', '${escapeHtml(b.billerName)}')"
           class="p-2.5 hover:bg-blue-50 dark:hover:bg-royal-800/60 cursor-pointer transition-colors text-xs"
@@ -8257,6 +8610,18 @@ function ensureOneTimePaymentHeaders(sheet) {
           <div class="text-[11px] text-slate-500 dark:text-royal-300/80">${escapeHtml(b.site)} &bull; ${escapeHtml(b.billerName)}</div>
         </div>
       `).join("");
+
+      const inactiveHtml = blockedItems.slice(0, 10).map(b => `
+        <div class="p-2.5 bg-red-50/70 dark:bg-red-950/30 border-t border-red-200/70 dark:border-red-900/50 cursor-not-allowed text-xs opacity-90">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono font-bold text-red-700 dark:text-red-300 line-through">${escapeHtml(b.accountNumber)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30">Blocked · Inactive</span>
+          </div>
+          <div class="text-[11px] text-red-600/80 dark:text-red-300/80">${escapeHtml(b.site)} &bull; ${escapeHtml(b.billerName)} — Cannot file new bill</div>
+        </div>
+      `).join("");
+
+      listEl.innerHTML = activeHtml + inactiveHtml;
     }
 
     function openAccountDropdown() {
@@ -8271,16 +8636,19 @@ function ensureOneTimePaymentHeaders(sheet) {
       const listEl = document.getElementById("accountDropdownList");
       if (listEl) listEl.classList.remove("hidden");
       const term = (q || "").toLowerCase().trim();
-      const filtered = billers.filter(b => 
+      const matched = billers.filter(b => 
         (b.accountNumber || "").toLowerCase().includes(term) ||
         (b.site || "").toLowerCase().includes(term) ||
         (b.billerName || "").toLowerCase().includes(term)
       );
-      renderAccountDropdown(filtered);
+      const activeMatches = matched.filter(b => !isAccountInactive(b));
+      const inactiveMatches = term ? matched.filter(b => isAccountInactive(b)) : [];
+      renderAccountDropdown(activeMatches, inactiveMatches);
     }
 
-    // REQUIREMENT 3: ACCOUNT NUMBER (SEARCHABLE LOOKUP) KEEP BLANK UNLESS VALID ACCOUNT
+    // REQUIREMENT 3: ACCOUNT NUMBER (SEARCHABLE LOOKUP) KEEP BLANK UNLESS VALID ACTIVE ACCOUNT
     function selectAccountItem(acc, site, biller) {
+      const matchedBiller = billers.find(b => normalizeAcctStatusKey(b.accountNumber) === normalizeAcctStatusKey(acc));
       const input = document.getElementById("billReqAccountDisplay");
       const hiddenAcc = document.getElementById("billReqSelectedAccountVal");
       const hiddenSite = document.getElementById("billReqSelectedSiteVal");
@@ -8289,6 +8657,21 @@ function ensureOneTimePaymentHeaders(sheet) {
       const details = document.getElementById("accountSelectedDetails");
       const siteText = document.getElementById("accountSelectedSiteText");
       const billerText = document.getElementById("accountSelectedBillerText");
+
+      if (matchedBiller && isAccountInactive(matchedBiller)) {
+        if (input) input.value = "";
+        if (hiddenAcc) hiddenAcc.value = "";
+        if (hiddenSite) hiddenSite.value = "";
+        if (hiddenBiller) hiddenBiller.value = "";
+        if (details) details.classList.add("hidden");
+        if (warning) {
+          warning.innerText = `Account ${matchedBiller.accountNumber} is marked INACTIVE and cannot be selected for new bill payment requests.`;
+          warning.classList.remove("hidden");
+        }
+        const listEl = document.getElementById("accountDropdownList");
+        if (listEl) listEl.classList.add("hidden");
+        return;
+      }
 
       // Strictly display plain account number in the input box
       if (input) input.value = acc;
@@ -8307,7 +8690,7 @@ function ensureOneTimePaymentHeaders(sheet) {
       updateFormattedFileName();
     }
 
-    // REQUIREMENT 3: ON BLUR VALIDATION - KEEP BLANK AND WARN IF INVALID
+    // REQUIREMENT 3: ON BLUR VALIDATION - KEEP BLANK AND WARN IF INVALID OR INACTIVE
     function validateAccountLookup() {
       setTimeout(() => {
         const input = document.getElementById("billReqAccountDisplay");
@@ -8331,8 +8714,18 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
 
         // Match against billers catalog
-        const match = billers.find(b => b.accountNumber && b.accountNumber.trim().toLowerCase() === val.toLowerCase());
-        if (match) {
+        const match = billers.find(b => b.accountNumber && normalizeAcctStatusKey(b.accountNumber) === normalizeAcctStatusKey(val));
+        if (match && isAccountInactive(match)) {
+          input.value = "";
+          if (hiddenAcc) hiddenAcc.value = "";
+          if (hiddenSite) hiddenSite.value = "";
+          if (hiddenBiller) hiddenBiller.value = "";
+          if (warning) {
+            warning.innerText = `Account ${match.accountNumber} is INACTIVE and blocked from filing new bill payment requests.`;
+            warning.classList.remove("hidden");
+          }
+          if (details) details.classList.add("hidden");
+        } else if (match) {
           input.value = match.accountNumber;
           if (hiddenAcc) hiddenAcc.value = match.accountNumber;
           if (hiddenSite) hiddenSite.value = match.site;
@@ -8342,12 +8735,15 @@ function ensureOneTimePaymentHeaders(sheet) {
           if (billerText) billerText.innerText = match.billerName;
           if (details) details.classList.remove("hidden");
         } else {
-          // Keep blank unless a valid account is entered. Warn if invalid account.
+          // Keep blank unless a valid active account is entered. Warn if invalid account.
           input.value = "";
           if (hiddenAcc) hiddenAcc.value = "";
           if (hiddenSite) hiddenSite.value = "";
           if (hiddenBiller) hiddenBiller.value = "";
-          if (warning) warning.classList.remove("hidden");
+          if (warning) {
+            warning.innerText = "Invalid account number. Please select a valid active account from the lookup catalog.";
+            warning.classList.remove("hidden");
+          }
           if (details) details.classList.add("hidden");
         }
         updateFormattedFileName();
@@ -9151,14 +9547,29 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  }",
         "}",
         "",
+        "var ACCOUNT_STATUS_HISTORY_SHEET_NAME = 'Account_Status_History';",
+        "",
+        "function ensureAccountStatusHistorySheet(ss) {",
+        "  var sheet = ss.getSheetByName(ACCOUNT_STATUS_HISTORY_SHEET_NAME) || ss.insertSheet(ACCOUNT_STATUS_HISTORY_SHEET_NAME);",
+        "  var headers = ['Timestamp', 'Account Number', 'Status', 'Effective Date', 'Changed By', 'Reason / Notes', 'Site', 'Biller'];",
+        "  if (sheet.getLastRow() === 0) {",
+        "    sheet.appendRow(headers);",
+        "    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e0f2fe');",
+        "    sheet.setFrozenRows(1);",
+        "  }",
+        "  return sheet;",
+        "}",
+        "",
         "function authorizeDriveAndSheets() {",
+        "  var userSs = getUserSpreadsheet();",
+        "  var statusSheet = ensureAccountStatusHistorySheet(userSs);",
         "  var aiSs = getAiSpreadsheet();",
         "  var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);",
         "  ensureAiExtractionHeaders(aiSheet);",
         "  var utilSs = getUtilitySpreadsheet();",
         "  var otpSheet = utilSs.getSheetByName('One Time Bill Payments') || utilSs.insertSheet('One Time Bill Payments');",
         "  var folder = DriveApp.getFolderById('1u7lR6OCbzoYfmLXe4TGeQ2LyGJiLHDa5');",
-        "  Logger.log('Authorized Sheets & Drive Folder: ' + folder.getName() + ' | One-Time Tab: ' + otpSheet.getName());",
+        "  Logger.log('Authorized Sheets & Drive Folder: ' + folder.getName() + ' | Status Tab: ' + statusSheet.getName() + ' | One-Time Tab: ' + otpSheet.getName());",
         "  return aiSheet.getName();",
         "}",
         "",
@@ -9166,17 +9577,20 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  var ss = getUserSpreadsheet();",
         "  var userSheet = ss.getSheetByName('UserData') || ss.getSheets()[0];",
         "  var annSheet = ss.getSheetByName('Announcements') || ss.insertSheet('Announcements');",
+        "  var statusSheet = ensureAccountStatusHistorySheet(ss);",
         "  var aiSs = getAiSpreadsheet();",
         "  var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);",
         "  ensureAiExtractionHeaders(aiSheet);",
         "  return ContentService.createTextOutput(JSON.stringify({",
         "    status: 'success',",
-        "    scriptVersion: 'v3.6.0-ai-sin-match',",
-        "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Cell Edits, Dedicated AI_SOA_Extractions w/ SIN Match & One-Time Bill Payment)',",
+        "    scriptVersion: 'v3.7.0-account-status-history',",
+        "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions w/ SIN Match & One-Time Bill Payment)',",
         "    oneTimePaymentEnabled: true,",
         "    oneTimeSequentialUploadEnabled: true,",
+        "    accountStatusHistoryEnabled: true,",
         "    userRows: userSheet ? userSheet.getLastRow() : 0,",
         "    announcementRows: annSheet ? annSheet.getLastRow() : 0,",
+        "    accountStatusHistoryRows: statusSheet ? Math.max(0, statusSheet.getLastRow() - 1) : 0,",
         "    aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0",
         "  })).setMimeType(ContentService.MimeType.JSON);",
         "}",
@@ -9548,6 +9962,18 @@ function ensureOneTimePaymentHeaders(sheet) {
         "      }",
         "      SpreadsheetApp.flush();",
         "      return ContentService.createTextOutput(JSON.stringify({ status: updatedOtpRow > 0 ? 'success' : 'error', row: updatedOtpRow, requestId: data.requestId, message: updatedOtpRow > 0 ? 'Updated' : 'Request ID not found: ' + data.requestId })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    // 10. Append Running Account Status History entry on UserData/Admin Spreadsheet (NEVER touches Billers upload sheet)",
+        "    if (data.action === 'appendAccountStatus' && data.accountNumber) {",
+        "      var statusSheet = ensureAccountStatusHistorySheet(userSs);",
+        "      var nowIso = new Date().toISOString();",
+        "      var normStatus = String(data.status || 'Active').trim().toLowerCase() === 'inactive' ? 'Inactive' : 'Active';",
+        "      var effDate = String(data.effectiveDate || nowIso.slice(0, 10)).trim();",
+        "      var accText = \"'\" + String(data.accountNumber).replace(/^'+/, '').trim();",
+        "      statusSheet.appendRow([nowIso, accText, normStatus, effDate, String(data.changedBy || 'Administrator'), String(data.reason || ''), String(data.site || ''), String(data.biller || '')]);",
+        "      SpreadsheetApp.flush();",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: 'appendAccountStatus', row: statusSheet.getLastRow(), accountNumber: data.accountNumber, newStatus: normStatus })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
         "    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Unknown action: ' + String(data.action || '(none)') })).setMimeType(ContentService.MimeType.JSON);",
@@ -11805,10 +12231,15 @@ function ensureOneTimePaymentHeaders(sheet) {
         return;
       }
 
-      // Check account selection validity
+      // Check account selection validity & enforce Active status
       const selectedAccVal = document.getElementById("billReqSelectedAccountVal")?.value;
       if (!selectedAccVal) {
-        alert("Please select a valid registered account number from the lookup catalog.");
+        alert("Please select a valid active registered account number from the lookup catalog.");
+        return;
+      }
+      const matchedSubmitBiller = billers.find(b => normalizeAcctStatusKey(b.accountNumber) === normalizeAcctStatusKey(selectedAccVal));
+      if (matchedSubmitBiller && isAccountInactive(matchedSubmitBiller)) {
+        alert(`Account ${matchedSubmitBiller.accountNumber} is marked INACTIVE and cannot be submitted for bill payment.`);
         return;
       }
 
@@ -14714,6 +15145,11 @@ function ensureOneTimePaymentHeaders(sheet) {
     }
 
     function quickFileRbpForAccount(accNo, site, biller, utilityType) {
+      const matched = billers.find(x => normalizeAcctStatusKey(x.accountNumber) === normalizeAcctStatusKey(accNo));
+      if (matched && isAccountInactive(matched)) {
+        alert(`Account ${matched.accountNumber} is INACTIVE and blocked from filing new bill payment requests.`);
+        return;
+      }
       switchTab("request-payment");
       setTimeout(() => {
         const typeSelect = document.getElementById("billReqType");
@@ -14909,14 +15345,20 @@ function ensureOneTimePaymentHeaders(sheet) {
                   <span class="inline-block px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                     UNFILED
                   </span>
-                  <button
-                    type="button"
-                    onclick="quickFileRbpForAccount('${escapeHtml(b.accountNumber)}', '${escapeHtml(b.site)}', '${escapeHtml(b.billerName)}', '${escapeHtml(b.utilityType || 'Power')}')"
-                    class="px-2 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold cursor-pointer"
-                    title="File Request Bill Payment for this account"
-                  >
-                    + File RBP
-                  </button>
+                  ${isActive ? `
+                    <button
+                      type="button"
+                      onclick="quickFileRbpForAccount('${escapeHtml(b.accountNumber)}', '${escapeHtml(b.site)}', '${escapeHtml(b.billerName)}', '${escapeHtml(b.utilityType || 'Power')}')"
+                      class="px-2 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold cursor-pointer"
+                      title="File Request Bill Payment for this account"
+                    >
+                      + File RBP
+                    </button>
+                  ` : `
+                    <span class="px-2 py-0.5 rounded bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-[10px] font-bold" title="Inactive accounts cannot file new bill payment requests">
+                      Inactive · Blocked
+                    </span>
+                  `}
                 </div>
               `}
             </td>
@@ -14926,9 +15368,15 @@ function ensureOneTimePaymentHeaders(sheet) {
               </span>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold ${isActive ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-slate-500/10 text-slate-500"}">
-                ${isActive ? "Active" : "Inactive"}
-              </span>
+              <button
+                type="button"
+                onclick="openAccountStatusHistoryModal('${escapeHtml(b.accountNumber)}')"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${isActive ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25" : "bg-red-500/15 hover:bg-red-500/25 text-red-600 dark:text-red-400 border border-red-500/30"}"
+                title="Click to update status or view running Account_Status_History audit log"
+              >
+                <span>${isActive ? "Active" : "Inactive"}</span>
+                <i data-lucide="history" class="w-3 h-3"></i>
+              </button>
             </td>
             <td class="py-3 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center space-x-1.5">
@@ -14942,9 +15390,9 @@ function ensureOneTimePaymentHeaders(sheet) {
                 </button>
                 <button 
                   type="button" 
-                  onclick="toggleAccountStatus('${escapeHtml(b.accountNumber)}')" 
-                  class="p-1 rounded ${isActive ? 'text-slate-400 hover:text-amber-500' : 'text-emerald-500'} cursor-pointer" 
-                  title="${isActive ? 'Deactivate' : 'Activate'}"
+                  onclick="openAccountStatusHistoryModal('${escapeHtml(b.accountNumber)}')" 
+                  class="p-1 rounded ${isActive ? 'text-slate-400 hover:text-amber-500' : 'text-emerald-500 hover:text-emerald-600'} cursor-pointer" 
+                  title="Change Status / View Running History"
                 >
                   <i data-lucide="${isActive ? 'power-off' : 'check'}" class="w-3.5 h-3.5"></i>
                 </button>
@@ -15025,9 +15473,11 @@ function ensureOneTimePaymentHeaders(sheet) {
 
       saveBillerFiledByOverride(editingAcc || accNo, filedBy);
 
+      let statusChanged = false;
       if (editingAcc) {
         const idx = billers.findIndex(x => x.accountNumber === editingAcc);
         if (idx !== -1) {
+          statusChanged = String(billers[idx].status || "Active").toLowerCase() !== String(status || "Active").toLowerCase();
           billers[idx] = {
             ...billers[idx],
             site,
@@ -15039,6 +15489,7 @@ function ensureOneTimePaymentHeaders(sheet) {
           };
         }
       } else {
+        statusChanged = String(status || "Active").toLowerCase() === "inactive";
         const newBiller = {
           billerId: `BIL-${String(billers.length + 1).padStart(3, "0")}`,
           accountNumber: accNo,
@@ -15052,7 +15503,19 @@ function ensureOneTimePaymentHeaders(sheet) {
         billers.push(newBiller);
       }
 
-      localStorage.setItem("apechomes_billers_catalog_v2", JSON.stringify(billers));
+      if (statusChanged) {
+        appendAccountStatusChangeStatic({
+          accountNumber: editingAcc || accNo,
+          status,
+          effectiveDate: today,
+          reason: editingAcc ? "Updated from Account Edit modal" : "Initial account status",
+          site,
+          biller
+        });
+      } else {
+        localStorage.setItem("apechomes_billers_catalog_v2", JSON.stringify(billers));
+      }
+
       fetch("/api/billers/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -15065,13 +15528,7 @@ function ensureOneTimePaymentHeaders(sheet) {
     }
 
     function toggleAccountStatus(accNo) {
-      const b = billers.find(x => x.accountNumber === accNo);
-      if (!b) return;
-      b.status = b.status === "Inactive" ? "Active" : "Inactive";
-      b.lastUpdated = new Date().toISOString().slice(0, 10);
-      localStorage.setItem("apechomes_billers_catalog_v2", JSON.stringify(billers));
-      renderAccountsManagementTable();
-      renderAccountDropdown();
+      openAccountStatusHistoryModal(accNo);
     }
 
     function deleteAccount(accNo) {
@@ -15162,6 +15619,13 @@ function ensureOneTimePaymentHeaders(sheet) {
             }
           }
         } catch(e) {}
+      }
+
+      // Fetch Running Account Status History in parallel from Admin sheet (1YvMBpPb3s...)
+      await fetchAccountStatusHistoryFromGviz();
+      if (billers.length > 0) {
+        billers = applyRunningAccountStatusesStatic(billers);
+        localStorage.setItem("apechomes_billers_catalog_v2", JSON.stringify(billers));
       }
 
       renderAccountDropdown();
@@ -16624,6 +17088,11 @@ function ensureOneTimePaymentHeaders(sheet) {
           });
         }
 
+        const inactiveScopedCount = scopedBillers.filter(b => isAccountInactive(b)).length;
+        if (!window._repAcctIncludeInactive) {
+          scopedBillers = scopedBillers.filter(b => !isAccountInactive(b));
+        }
+
         const monthFilter = document.getElementById("repAcctMonthFilter")?.value || "All";
         const delayFilter = document.getElementById("repAcctDelayFilter")?.value || "All";
         const utilFilter = document.getElementById("repAcctUtilityFilter")?.value || "All";
@@ -16824,7 +17293,15 @@ function ensureOneTimePaymentHeaders(sheet) {
           return 0;
         });
 
-        return { rows, filtered, paidAccountsCount, inProgressAccountsCount, delayedOrUnfiledCount, monthFilter };
+        return { rows, filtered, paidAccountsCount, inProgressAccountsCount, delayedOrUnfiledCount, monthFilter, inactiveScopedCount };
+      }
+
+      function toggleRepAcctIncludeInactive() {
+        window._repAcctIncludeInactive = !window._repAcctIncludeInactive;
+        if (typeof staticTablePagination !== "undefined" && staticTablePagination.repAcct) {
+          staticTablePagination.repAcct.page = 1;
+        }
+        renderAccountHistoryReport();
       }
 
       function toggleRepAcctSort(field) {
@@ -16853,6 +17330,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         const sb = document.getElementById("repAcctSearchClearBtn");
         if (s) s.value = "";
         if (sb) sb.classList.add("hidden");
+        window._repAcctIncludeInactive = false;
         ["repAcctMonthFilter", "repAcctDelayFilter", "repAcctUtilityFilter", "repAcctSiteFilter", "repAcctPayeeFilter", "repAcctFilerFilter"].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = "All";
@@ -16938,10 +17416,19 @@ function ensureOneTimePaymentHeaders(sheet) {
           (document.getElementById("repAcctUtilityFilter")?.value || "All") !== "All" ||
           (document.getElementById("repAcctSiteFilter")?.value || "All") !== "All" ||
           (document.getElementById("repAcctPayeeFilter")?.value || "All") !== "All" ||
-          (document.getElementById("repAcctFilerFilter")?.value || "All") !== "All";
+          (document.getElementById("repAcctFilerFilter")?.value || "All") !== "All" ||
+          !!window._repAcctIncludeInactive;
         if (resetBtn) {
           if (hasFilters) resetBtn.classList.remove("hidden");
           else resetBtn.classList.add("hidden");
+        }
+        const inactBtn = document.getElementById("repAcctIncludeInactiveBtn");
+        if (inactBtn) {
+          const cnt = data.inactiveScopedCount || 0;
+          inactBtn.innerText = window._repAcctIncludeInactive ? `Showing Inactive (${cnt})` : `Include Inactive (${cnt})`;
+          inactBtn.className = window._repAcctIncludeInactive
+            ? "px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-700 dark:text-red-300 text-xs font-semibold cursor-pointer transition-colors"
+            : "px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] text-xs font-semibold cursor-pointer transition-colors";
         }
 
         if (totEl) totEl.innerText = data.rows.length;
@@ -16988,7 +17475,10 @@ function ensureOneTimePaymentHeaders(sheet) {
                 <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleRepAcctRowCheckbox('${escapeHtml(row.normKey)}')" class="w-3.5 h-3.5 rounded accent-teal-600 cursor-pointer" />
               </td>
               <td class="p-3 whitespace-nowrap">
-                <button type="button" onclick="openAccountMonthlyHistoryModal('${escapeHtml(row.normKey)}')" class="font-mono font-bold text-blue-600 dark:text-blue-400 hover:text-teal-600 dark:hover:text-teal-400 hover:underline cursor-pointer text-left block" title="Click to view 12-Month Payment History popup for this account">${escapeHtml(row.biller.accountNumber)}</button>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" onclick="openAccountMonthlyHistoryModal('${escapeHtml(row.normKey)}')" class="font-mono font-bold text-blue-600 dark:text-blue-400 hover:text-teal-600 dark:hover:text-teal-400 hover:underline cursor-pointer text-left" title="Click to view 12-Month Payment History popup for this account">${escapeHtml(row.biller.accountNumber)}</button>
+                  ${isAccountInactive(row.biller) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30">INACTIVE</span>` : ""}
+                </div>
                 <div class="text-[10px] font-mono text-slate-400 flex items-center space-x-1.5 mt-0.5">
                   <span>${escapeHtml(row.biller.utilityType)}</span>
                   <span>&middot;</span>
@@ -19383,6 +19873,11 @@ function ensureOneTimePaymentHeaders(sheet) {
       renderDueLapsedReport();
     }
 
+    function toggleRepDueIncludeInactive() {
+      window._repDueIncludeInactive = !window._repDueIncludeInactive;
+      renderDueLapsedReport();
+    }
+
     function resetDueLapsedFilters() {
       const mSel = document.getElementById("repDueTargetMonthSelect");
       const fSel = document.getElementById("repDueFlagFilterSelect");
@@ -19391,6 +19886,7 @@ function ensureOneTimePaymentHeaders(sheet) {
       const sInp = document.getElementById("repDueStartDateInput");
       const eInp = document.getElementById("repDueEndDateInput");
       const qInp = document.getElementById("repDueSearchInput");
+      window._repDueIncludeInactive = false;
       if (mSel) mSel.value = "All";
       if (fSel) fSel.value = "Unfulfilled";
       if (sSel) sSel.value = "All";
@@ -19623,6 +20119,18 @@ function ensureOneTimePaymentHeaders(sheet) {
           if (canViewPaymentGroup && b.site && mySites.has(b.site.trim().toLowerCase())) return true;
           return false;
         });
+      }
+
+      const dueInactiveCount = scopedBillers.filter(b => isAccountInactive(b)).length;
+      const dueInactBtn = document.getElementById("repDueIncludeInactiveBtn");
+      if (dueInactBtn) {
+        dueInactBtn.innerText = window._repDueIncludeInactive ? `Showing Inactive (${dueInactiveCount})` : `Inactive (${dueInactiveCount})`;
+        dueInactBtn.className = window._repDueIncludeInactive
+          ? "px-2.5 py-1.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-700 dark:text-red-300 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors"
+          : "px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#1c1c1c] border border-slate-200 dark:border-[#2e2e2e] text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors";
+      }
+      if (!window._repDueIncludeInactive) {
+        scopedBillers = scopedBillers.filter(b => !isAccountInactive(b));
       }
 
       const irMap = new Map();
@@ -20268,6 +20776,7 @@ function ensureOneTimePaymentHeaders(sheet) {
                     : `<span class="font-mono font-bold text-rose-600 dark:text-rose-400" title="Historical Payment Timeline requires Module Access (REP_HISTORICAL_TIMELINE)">${escapeHtml(r.b.accountNumber)}</span>`
                   }
                   ${r.wasFiledByUser ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Filed by You</span>` : ""}
+                  ${isAccountInactive(r.b) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30">INACTIVE</span>` : ""}
                 </div>
                 <div class="text-[10px] text-slate-400 font-mono">${r.irList.length} historical &middot; ${r.rbpList.length} RBP</div>
               </td>
@@ -20286,7 +20795,9 @@ function ensureOneTimePaymentHeaders(sheet) {
                   ${r.matchedRbp
                     ? `<button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(r.matchedRbp.requestId || r.matchedRbp.id)}')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#222222] hover:bg-blue-600 hover:text-white text-slate-700 dark:text-neutral-200 text-[11px] font-semibold transition-colors cursor-pointer">Inspect RBP</button>`
                     : !r.isFulfilled
-                    ? `<button type="button" onclick="quickFileRbpFromDueTracker('${escapeHtml(r.lookupKey)}', '${escapeHtml(r.projIso)}', '${escapeHtml(r.evalMonthName)}')" class="px-2 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer">+ File RBP</button>`
+                    ? (isAccountInactive(r.b)
+                        ? `<span class="px-2 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-[10px] font-bold">Inactive</span>`
+                        : `<button type="button" onclick="quickFileRbpFromDueTracker('${escapeHtml(r.lookupKey)}', '${escapeHtml(r.projIso)}', '${escapeHtml(r.evalMonthName)}')" class="px-2 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600 text-blue-600 dark:text-blue-400 hover:text-white text-[11px] font-semibold transition-colors cursor-pointer">+ File RBP</button>`)
                     : ""
                   }
                 </div>
@@ -20332,6 +20843,10 @@ function ensureOneTimePaymentHeaders(sheet) {
       const masterBillers = deduplicateBillersList(billers);
       const b = masterBillers.find(x => normalizeAccountLookupKey(x.accountNumber) === lookupKey);
       if (!b) return;
+      if (isAccountInactive(b)) {
+        alert(`Account ${b.accountNumber} is INACTIVE and blocked from filing new bill payment requests.`);
+        return;
+      }
       switchTab("request-payment");
       setTimeout(() => {
         const typeSelect = document.getElementById("billReqType");

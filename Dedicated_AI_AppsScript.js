@@ -6,6 +6,7 @@
 //   2. Announcements
 //   3. Text-Only Cell Edits in "Bill Sub WebApp Requests" (Billing & Enrollment Details)
 //   4. Dedicated Free AI Statement Extractions ("AI_SOA_Extractions") Keyed by Request ID (Col A)
+//   5. Running Historical Account Status ("Account_Status_History") — Append-only on UserData workbook
 // ============================================================================
 var USER_DATA_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';
 var UTILITY_SPREADSHEET_ID = '1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA';
@@ -77,14 +78,37 @@ function ensureAiExtractionHeaders(sheet) {
 }
 
 // 1-click manual authorization function — select this in the Apps Script toolbar and click (▶ Run) once to authorize Drive & Sheets
+function ensureAccountStatusHistorySheet(userSs) {
+  var tabName = 'Account_Status_History';
+  var sheet = userSs.getSheetByName(tabName) || userSs.insertSheet(tabName);
+  var headers = [
+    'Timestamp',       // Col A (1)
+    'Account Number',  // Col B (2)
+    'Status',          // Col C (3) ACTIVE or INACTIVE
+    'Effective Date',  // Col D (4) YYYY-MM-DD
+    'Changed By',      // Col E (5)
+    'Reason / Notes',  // Col F (6)
+    'Site',            // Col G (7)
+    'Biller'           // Col H (8)
+  ];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#dbeafe');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
 function authorizeDriveAndSheets() {
+  var userSs = getUserSpreadsheet();
+  var ashSheet = ensureAccountStatusHistorySheet(userSs);
   var aiSs = getAiSpreadsheet();
   var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);
   ensureAiExtractionHeaders(aiSheet);
   var utilSs = getUtilitySpreadsheet();
   var otpSheet = utilSs.getSheetByName('One Time Bill Payments') || utilSs.insertSheet('One Time Bill Payments');
   var folder = DriveApp.getFolderById('1u7lR6OCbzoYfmLXe4TGeQ2LyGJiLHDa5');
-  Logger.log('Authorized Sheets & Drive Folder: ' + folder.getName() + ' | One-Time Tab: ' + otpSheet.getName());
+  Logger.log('Authorized Sheets & Drive Folder: ' + folder.getName() + ' | Status History Tab: ' + ashSheet.getName() + ' | One-Time Tab: ' + otpSheet.getName());
   return aiSheet.getName();
 }
 
@@ -96,17 +120,20 @@ function doGet(e) {
   var ss = getUserSpreadsheet();
   var userSheet = ss.getSheetByName('UserData') || ss.getSheets()[0];
   var annSheet = ss.getSheetByName('Announcements') || ss.insertSheet('Announcements');
+  var ashSheet = ensureAccountStatusHistorySheet(ss);
   var aiSs = getAiSpreadsheet();
   var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);
   ensureAiExtractionHeaders(aiSheet);
   return ContentService.createTextOutput(JSON.stringify({
     status: 'success',
-    scriptVersion: 'v3.6.0-ai-sin-match',
-    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Cell Edits, Dedicated AI_SOA_Extractions w/ SIN Match & One-Time Bill Payment)',
+    scriptVersion: 'v3.7.0-account-status-history',
+    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions & One-Time Bill Payment)',
     oneTimePaymentEnabled: true,
     oneTimeSequentialUploadEnabled: true,
+    accountStatusHistoryEnabled: true,
     userRows: userSheet ? userSheet.getLastRow() : 0,
     announcementRows: annSheet ? annSheet.getLastRow() : 0,
+    accountStatusHistoryRows: ashSheet ? ashSheet.getLastRow() : 0,
     aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0
   })).setMimeType(ContentService.MimeType.JSON);
 }
@@ -650,6 +677,32 @@ function doPost(e) {
       }
       SpreadsheetApp.flush();
       return ContentService.createTextOutput(JSON.stringify({ status: 'success', linkedCount: linkedCount, targetFolderId: linkFolderId })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // Running Historical Account Status (append-only on USER_DATA_SPREADSHEET_ID — never touches Billers upload sheet)
+    if (data.action === 'appendAccountStatus' && data.accountNumber) {
+      var ashSheet = ensureAccountStatusHistorySheet(userSs);
+      var normStatus = String(data.status || 'ACTIVE').trim().toUpperCase() === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
+      var tsStr = String(data.timestamp || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss')).trim();
+      var effDateStr = String(data.effectiveDate || tsStr.slice(0, 10)).trim();
+      ashSheet.appendRow([
+        tsStr,
+        String(data.accountNumber).trim(),
+        normStatus,
+        effDateStr,
+        String(data.changedBy || 'Admin').trim(),
+        String(data.reason || '').trim(),
+        String(data.site || '').trim(),
+        String(data.biller || '').trim()
+      ]);
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        tab: 'Account_Status_History',
+        row: ashSheet.getLastRow(),
+        accountNumber: String(data.accountNumber).trim(),
+        currentStatus: normStatus
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
     return ContentService.createTextOutput(JSON.stringify({

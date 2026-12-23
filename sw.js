@@ -1,7 +1,7 @@
 // APECHOMES Utility Bills Submission — Lightweight Progressive Web App Service Worker
 // Strategy: Network-Only for live APIs / Google Sheets / Apps Script / ZIP downloads,
 //           Network-First (with cache fallback) for same-origin app-shell files.
-const CACHE_NAME = 'apechomes-utility-shell-v3.6.3';
+const CACHE_NAME = 'apechomes-utility-shell-v3.7.0';
 const PRECACHE_ASSETS = [
   './manifest.webmanifest',
   './favicon.png',
