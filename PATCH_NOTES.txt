@@ -18,7 +18,10 @@ Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release
 3. Unified Apps Script (`v3.7.0-account-status-history`) & Reliability Upgrades:
    - Upgraded `Dedicated_AI_AppsScript.js` and the built-in script generator with `ensureAccountStatusHistorySheet`, `doGet` `accountStatusHistoryEnabled`/`accountStatusHistoryRows`, and `doPost` `action: 'appendAccountStatus'`.
    - Added `SmartDateInput` across production & sandbox forms (`YYYY-MM-DD`, `MM/DD/YYYY`, `Nov 15 2026`, quick `Today` / `+7d` / `+15d` chips, and native calendar picker) and eliminated duplicate React list keys in User Management and Historical Payment Timeline.
-   - Bumped PWA Service Worker cache (`apechomes-utility-shell-v3.7.0`), synchronized `public/single-index.html` = `docs/index.html` = `docs/404.html` (`3/3` byte-identical), refreshed `WORKFLOW_UI_UX_DATAFLOW.md` (with all 15 UI snapshots), and rebuilt all deployment `.zip` packages.
+   - Bumped PWA Service Worker cache (`apechomes-utility-shell-v3.7.0-icon2`), synchronized `public/single-index.html` = `docs/index.html` = `docs/404.html` (`3/3` byte-identical), refreshed `WORKFLOW_UI_UX_DATAFLOW.md` (with all 15 UI snapshots), and rebuilt all deployment `.zip` packages.
+4. Theme-Adaptive Favicon & Transparent PWA Icons (`v3.7.0-icon2`, 2026-12-25):
+   - Removed the static white rounded-square background & white inner fill from the hexagonal ribbon icon so `favicon.png`, `pwa-icon-192.png`, and `pwa-icon-512.png` have clean transparent backgrounds with zero dark-mode halo, and updated `pwa-icon-maskable-512.png` to a dark charcoal gradient (`#222836 → #121212`).
+   - Added `favicon.svg` (native OS `prefers-color-scheme: dark/light`) and live `window.__setPortalAdaptiveFavicon(theme)` switching in `index.html`, `src/App.tsx`, and `public/single-index.html` so the favicon background adapts seamlessly to all 6 portal themes (`light`, `dark`, `macos`, `bazzite`, `christmas`, `newyear`).
 
 --------------------------------------------------------------------------------
 [v3.6.3] - 2026-12-15 — Adaptive PWA Top-Bar Theming (Portal Theme Priority over OS System Theme)
