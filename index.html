@@ -11926,21 +11926,34 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
       }
 
+      const matchedPortalReqIds = new Set(
+        matches.filter(m => m.source === "PORTAL").map(m => String(m.refId || "").trim().toUpperCase())
+      );
+      const allPortalReqById = new Map();
+      for (const req of (paymentRequests || [])) {
+        if (req.requestId) allPortalReqById.set(String(req.requestId).trim().toUpperCase(), req);
+      }
+
       for (const ir of (irRfpReqRecords || [])) {
-        if (normalizeAccountLookupKey(ir.lookupKey || ir.accountNumber) !== lookupKey) continue;
+        const irReqIdUpper = String(ir.requestId || "").trim().toUpperCase();
+        if (irReqIdUpper && matchedPortalReqIds.has(irReqIdUpper)) continue;
+        const linkedRbp = irReqIdUpper ? allPortalReqById.get(irReqIdUpper) : null;
+        const effectiveAcc = ir.accountNumber || (linkedRbp && linkedRbp.accountNumber) || "";
+        if (normalizeAccountLookupKey(effectiveAcc) !== lookupKey) continue;
         const irSt = String(ir.status || "").trim().toUpperCase();
-        if (String(ir.rfpCancel || "").trim() || irSt === "CANCEL" || irSt === "CANCELLED" || irSt === "REJECTED") continue;
-        const irDueD = parseSimpleDay(ir.dueDate);
+        if (String(ir.rfpCancel || "").trim() || irSt === "CANCEL" || irSt === "CANCELLED" || irSt === "REMOVED" || irSt === "REJECTED") continue;
+        const effectiveDueDate = ir.dueDate || (linkedRbp && linkedRbp.dueDate) || "";
+        const irDueD = parseSimpleDay(effectiveDueDate);
         const irDueYm = irDueD ? irDueD.getFullYear() * 12 + irDueD.getMonth() : null;
         const sameMonthAndYear = ir.monthIndex === targetMonthIdx && Number(ir.year) === targetBillYear;
         const sameDueCycle = targetDueYm !== null && irDueYm !== null && irDueYm === targetDueYm;
         if (sameMonthAndYear || sameDueCycle) {
           matches.push({
             source: "TIMELINE",
-            refId: ir.rfpNumber || ir.cvReference || `${ir.billMonth} ${ir.year}`,
+            refId: ir.requestId || ir.rfpNumber || ir.cvReference || `${ir.billMonth} ${ir.year}`,
             billMonth: ir.billMonth,
             year: ir.year,
-            dueDate: ir.dueDate || "—",
+            dueDate: effectiveDueDate || "—",
             status: irSt || "RECORDED",
             amount: ir.amount || "",
             detail: [ir.rfpNumber ? `RFP: ${ir.rfpNumber}` : "", ir.paymentDate ? `Paid: ${ir.paymentDate}` : (ir.rfpDate ? `RFP Date: ${ir.rfpDate}` : "")].filter(Boolean).join(" · "),
@@ -12063,9 +12076,14 @@ function ensureOneTimePaymentHeaders(sheet) {
           sortTs: parseSortTs(r.dueDate || r.submittedAt, refYear, mIdx)
         });
       }
+      const portalReqIdsInLedger = new Set(
+        rows.filter(r => r.source === "PORTAL").map(r => String(r.refId || "").trim().toUpperCase())
+      );
       for (const ir of (irRfpReqRecords || [])) {
-        if (normalizeAccountLookupKey(ir.lookupKey || ir.accountNumber) !== lookupKey) continue;
-        const refId = ir.rfpNumber || ir.cvReference || `${ir.billMonth} ${ir.year}`;
+        const irReqIdUpper = String(ir.requestId || "").trim().toUpperCase();
+        if (irReqIdUpper && portalReqIdsInLedger.has(irReqIdUpper)) continue;
+        if (normalizeAccountLookupKey(ir.accountNumber) !== lookupKey) continue;
+        const refId = ir.requestId || ir.rfpNumber || ir.cvReference || `${ir.billMonth} ${ir.year}`;
         const key = `TIMELINE|${refId}|${ir.billMonth}|${ir.year}`;
         const isConflicting = conflictRefKeys.has(key);
         rows.push({
@@ -13856,18 +13874,37 @@ function ensureOneTimePaymentHeaders(sheet) {
 
       let synced = false;
 
-      // 1. Direct GViz query ('Request Bill Payments' + 'LUT_RBP_Status' + Dedicated 'AI_SOA_Extractions' in parallel)
+      // 1. Direct GViz query ('Request Bill Payments' + Dedicated 'AI_SOA_Extractions' + Merged IR_RFPReqV2027/IR_RFPReq/IR_PRFPayment in parallel — zero LUT_RBP_Status formula dependency)
       try {
         const aiSpreadsheetId = getDedicatedAiSpreadsheetId();
         const aiSheetTabName = getDedicatedAiSheetName();
         const gvizUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("Request Bill Payments")}`;
-        const lutUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("LUT_RBP_Status")}`;
         const aiSheetUrl = `https://docs.google.com/spreadsheets/d/${aiSpreadsheetId}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(aiSheetTabName)}`;
-        const [res, lutRes, aiRes] = await Promise.all([
+        const needIrFetch = !Array.isArray(irRfpReqRecords) || irRfpReqRecords.length === 0 || isManual || !lastIrDualFetchSucceededJs;
+        const [res, aiRes] = await Promise.all([
           fetch(gvizUrl),
-          fetch(lutUrl).catch(() => null),
-          fetch(aiSheetUrl).catch(() => null)
+          fetch(aiSheetUrl).catch(() => null),
+          (needIrFetch && typeof syncLiveIrRfpReqFromGSheet === "function") ? syncLiveIrRfpReqFromGSheet(false).catch(() => null) : Promise.resolve(null)
         ]);
+
+        // Build Request ID-first lookup map (from IR_RFPReqV2027) and internal Account+Year+Month fallback map (IR_RFPReqV2027 + legacy IR_RFPReq + IR_PRFPayment)
+        const irByRequestId = new Map();
+        const irByAcctYm = new Map();
+        for (const ir of (irRfpReqRecords || [])) {
+          if (ir.requestId) {
+            const ridKey = String(ir.requestId).trim().toUpperCase();
+            if (ridKey && (!irByRequestId.has(ridKey) || ir.sourceSheet === "IR_RFPReqV2027")) {
+              irByRequestId.set(ridKey, ir);
+            }
+          }
+          const acctYmKey = (typeof buildInternalIrMatchKeyJs === "function")
+            ? buildInternalIrMatchKeyJs(ir.accountNumber, ir.year, ir.monthIndex)
+            : "";
+          if (acctYmKey && (!irByAcctYm.has(acctYmKey) || ir.sourceSheet === "IR_RFPReqV2027")) {
+            irByAcctYm.set(acctYmKey, ir);
+          }
+        }
+        const canSafelyRevertFromIr = Boolean(lastIrDualFetchSucceededJs && Array.isArray(irRfpReqRecords) && irRfpReqRecords.length > 0);
 
         // Parse Dedicated AI_SOA_Extractions Sheet (keyed by Request ID in Col A, AI fields in Cols E–Q)
         const dedicatedAiMap = {};
@@ -13957,50 +13994,6 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
 
         const LUT_PROCESS_STATUSES = new Set(["UNDER REVIEW", "WITH RFP", "CHEQUE REL", "PAID"]);
-        const lutMap = {};
-        if (lutRes && lutRes.ok) {
-          try {
-            const lutText = await lutRes.text();
-            const lutMatch = lutText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
-            if (lutMatch && lutMatch[1]) {
-              const lutData = JSON.parse(lutMatch[1]);
-              const lutRows = lutData.table?.rows;
-              if (Array.isArray(lutRows)) {
-                for (const lr of lutRows) {
-                  const lc = lr?.c;
-                  if (!lc) continue;
-                  const lReqId = lc[0]?.v ? String(lc[0].v).trim() : "";
-                  if (!lReqId || !lReqId.toUpperCase().startsWith("REQ-")) continue;
-                  const rawLutSt = lc[7]?.f || (lc[7]?.v ? String(lc[7].v) : "");
-                  const cleanSt = String(rawLutSt).trim().toUpperCase();
-                  const hasFormulaError = Boolean(cleanSt && (cleanSt.startsWith("#") || cleanSt === "LOADING..."));
-                  const lStatus = (
-                    !cleanSt ||
-                    cleanSt.startsWith("#") ||
-                    cleanSt === "-" ||
-                    cleanSt === "—" ||
-                    cleanSt === "N/A" ||
-                    cleanSt === "NONE" ||
-                    cleanSt === "NULL" ||
-                    cleanSt === "LOADING..." ||
-                    cleanSt === "STATUS"
-                  ) ? "" : cleanSt;
-                  const lRfp = lc[8]?.f || (lc[8]?.v ? String(lc[8].v).trim() : "");
-                  const lCv = lc[9]?.f || (lc[9]?.v ? String(lc[9].v).trim() : "");
-                  const lPayDate = lc[10]?.f || (lc[10]?.v ? String(lc[10].v).trim() : "");
-                  lutMap[lReqId] = {
-                    existsInLut: true,
-                    status: lStatus,
-                    rfp: lRfp,
-                    cv: lCv,
-                    payDate: lPayDate,
-                    hasFormulaError
-                  };
-                }
-              }
-            }
-          } catch (lutErr) {}
-        }
 
         if (res.ok) {
           const text = await res.text();
@@ -14019,24 +14012,62 @@ function ensureOneTimePaymentHeaders(sheet) {
                 const col11 = c[11]?.v ? String(c[11].v).trim() : "";
                 const isNoFileDuplicate = col10.toLowerCase() === "no file attached" && col11.toLowerCase() === "no file attached";
                 const rbpStatus = (c[12]?.v ? String(c[12].v).trim() : "PENDING").toUpperCase() || "PENDING";
-                const lutEntry = lutMap[reqId];
-                // Original rule: if the REQ-* exists in LUT_RBP_Status and its process status (Col H) is cleanly empty
-                // (not a temporary #N/A/#REF!/Loading... formula error), revert any process-driven status
-                // (UNDER REVIEW, WITH RFP, CHEQUE REL, PAID) back to PENDING while preserving manual admin statuses (e.g. REJECTED/CANCEL).
+
+                // Match IR_RFPReqV2027 / legacy IR_RFPReq / IR_PRFPayment:
+                // 1) Primary by Request ID (IR_RFPReqV2027)
+                // 2) Fallback by internal Account + Year + Month (with December-filed-in-January year adjustment)
+                const rowBillMonth = c[4]?.v ? String(c[4].v).trim() : "";
+                const rowDueDate = c[6]?.f || (c[6]?.v ? String(c[6].v).trim() : "");
+                const rowSubmittedAt = c[13]?.f || (c[13]?.v ? String(c[13].v).trim() : "");
+                const rowAccountNo = (c[9]?.f || (c[9]?.v !== undefined && c[9]?.v !== null ? String(c[9].v) : "")).trim();
+                let irMatch = irByRequestId.get(reqId.toUpperCase()) || null;
+                if (!irMatch && rowAccountNo && rowBillMonth && typeof buildInternalIrMatchKeyJs === "function") {
+                  const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === rowBillMonth.toLowerCase());
+                  if (mIdx >= 0) {
+                    const subTs = rowSubmittedAt ? Date.parse(rowSubmittedAt) : NaN;
+                    const dueTs = rowDueDate ? Date.parse(rowDueDate) : NaN;
+                    const candidateYears = [];
+                    if (!isNaN(subTs)) {
+                      const subD = new Date(subTs);
+                      const decInJanAdj = (mIdx === 11 && subD.getMonth() === 0) ? 1 : 0;
+                      candidateYears.push(subD.getFullYear() - decInJanAdj);
+                    }
+                    if (!isNaN(dueTs)) {
+                      const dueYr = new Date(dueTs).getFullYear();
+                      if (!candidateYears.includes(dueYr)) candidateYears.push(dueYr);
+                    }
+                    if (candidateYears.length === 0) candidateYears.push(new Date().getFullYear());
+                    for (const yr of candidateYears) {
+                      const hit = irByAcctYm.get(buildInternalIrMatchKeyJs(rowAccountNo, yr, mIdx));
+                      if (hit) {
+                        irMatch = hit;
+                        break;
+                      }
+                    }
+                  }
+                }
+                const irMappedStatus = (irMatch && typeof mapIrStatusToPortalProcessStatusJs === "function")
+                  ? mapIrStatusToPortalProcessStatusJs(irMatch.status, irMatch.rfpNumber, irMatch.cvReference, irMatch.cvDate, irMatch.paymentDate, irMatch.payType)
+                  : "";
+                const canApplyIrProcessStatus = Boolean(
+                  irMappedStatus && (rbpStatus === "PENDING" || LUT_PROCESS_STATUSES.has(rbpStatus))
+                );
+
+                // Internal revert rule: if both IR_RFPReqV2027 and legacy IR_RFPReq fetched cleanly and no active IR record
+                // matches this REQ-*, revert any process-driven status (UNDER REVIEW, WITH RFP, CHEQUE REL, PAID) back to PENDING
+                // while strictly preserving manual admin statuses (e.g. REJECTED, CANCEL, DUPLICATE, BLURRED, APPROVED).
                 const shouldRevertToPending = Boolean(
-                  lutEntry &&
-                  lutEntry.existsInLut &&
-                  !lutEntry.status &&
-                  !lutEntry.hasFormulaError &&
+                  canSafelyRevertFromIr &&
+                  !canApplyIrProcessStatus &&
                   LUT_PROCESS_STATUSES.has(rbpStatus)
                 );
-                const effectiveStatus = (lutEntry && lutEntry.status)
-                  ? lutEntry.status
+                const effectiveStatus = canApplyIrProcessStatus
+                  ? irMappedStatus
                   : (shouldRevertToPending ? "PENDING" : rbpStatus);
 
-                // Auto-writeback: sync LUT_RBP_Status Col H status (or revert back to PENDING if cleared in LUT_RBP_Status)
+                // Auto-writeback: sync internally resolved IR status (or revert back to PENDING if cleared/cancelled in IR)
                 // back to Request Bill Payments Col M automatically.
-                if ((Boolean(lutEntry && lutEntry.status) || shouldRevertToPending) && effectiveStatus !== rbpStatus) {
+                if ((canApplyIrProcessStatus || shouldRevertToPending) && effectiveStatus !== rbpStatus) {
                   const syncKey = `lut_rbp_last_sync_${reqId}`;
                   if (sessionStorage.getItem(syncKey) !== effectiveStatus) {
                     sessionStorage.setItem(syncKey, effectiveStatus);
@@ -14136,10 +14167,10 @@ function ensureOneTimePaymentHeaders(sheet) {
                         : `https://drive.google.com/drive/folders/${GDRIVE_FOLDER_ID}`),
                   status: effectiveStatus,
                   submittedAt: c[13]?.f || (c[13]?.v ? String(c[13].v).trim() : new Date().toISOString()),
-                  rfp: lutEntry?.rfp || "",
-                  cv: lutEntry?.cv || "",
-                  payDate: lutEntry?.payDate || "",
-                  lutStatusSynced: Boolean(lutEntry?.status),
+                  rfp: (irMatch && irMatch.rfpNumber) || "",
+                  cv: (irMatch && (irMatch.cvReference || irMatch.cvDate)) || "",
+                  payDate: (irMatch && irMatch.paymentDate) || "",
+                  lutStatusSynced: Boolean(canApplyIrProcessStatus),
                   extractedBillData: sheetExtractedData || existing?.extractedBillData
                 });
               }
@@ -19834,25 +19865,194 @@ function ensureOneTimePaymentHeaders(sheet) {
       if (icon) setTimeout(() => icon.classList.remove("animate-spin"), 350);
     }
 
+    let lastIrDualFetchSucceededJs = false;
+
+    function buildInternalIrMatchKeyJs(acc, year, monthIndex) {
+      const normAcc = normalizeAccountLookupKey(acc);
+      if (!normAcc || !Number.isFinite(Number(year)) || monthIndex === undefined || monthIndex < 0 || monthIndex > 11) return "";
+      return `${Number(year)}|${monthIndex}|${normAcc}`;
+    }
+
+    function mapIrStatusToPortalProcessStatusJs(rawStatus, rfpNumber, cvReference, cvDate, paymentDate, payType) {
+      const st = String(rawStatus || "").trim().toUpperCase();
+      if (/^(CANCEL(LED)?|REMOVED)$/.test(st)) return "";
+      if (Boolean(String(paymentDate || "").trim()) || st.includes("PAID") || st === "ZERO BILL") return "PAID";
+      if (Boolean(String(cvDate || "").trim()) || Boolean(String(cvReference || "").trim()) || st.includes("CHEQUE") || st.includes("REPLENISH")) return "CHEQUE REL";
+      if (Boolean(String(rfpNumber || "").trim()) || st.includes("RFP PROCESSING") || st === "WITH RFP") return "WITH RFP";
+      if (Boolean(String(payType || "").trim()) || st === "PENDING" || st === "NO RFP" || st === "UNDER REVIEW") return "UNDER REVIEW";
+      return "";
+    }
+
     async function syncLiveIrRfpReqFromGSheet(manual) {
       const btnLabel = document.getElementById("repDueSyncBtnLabel");
       if (btnLabel && manual) btnLabel.innerText = "Syncing...";
       try {
-        const url = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent("IR_RFPReq")}`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const text = await res.text();
+        const v2027Url = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("IR_RFPReqV2027")}`;
+        const legacyUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent("IR_RFPReq")}`;
+        const prfUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("IR_PRFPayment")}`;
+        const [v2027Res, legacyRes, prfRes] = await Promise.all([
+          fetch(v2027Url).catch(() => null),
+          fetch(legacyUrl).catch(() => null),
+          fetch(prfUrl).catch(() => null)
+        ]);
+        const cellStr = (c, idx) => {
+          if (idx < 0) return "";
+          const cell = c && c[idx];
+          if (!cell) return "";
+          const val = cell.f !== undefined && cell.f !== null ? cell.f : cell.v;
+          return val !== undefined && val !== null ? String(val).trim() : "";
+        };
+
+        // 0. Parse legacy IR_PRFPayment (Col A Helper: Month_Year_Account, Col D Due, Col E Payment Date, Col J RFP No, Col K RFP Date)
+        const prfByAcctYm = new Map();
+        if (prfRes && prfRes.ok) {
+          try {
+            const prfText = await prfRes.text();
+            const prfMatch = prfText.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+            if (prfMatch && prfMatch[1]) {
+              const prfJson = JSON.parse(prfMatch[1]);
+              const prfRows = prfJson.table && Array.isArray(prfJson.table.rows) ? prfJson.table.rows : [];
+              for (const pr of prfRows) {
+                const pc = pr && pr.c;
+                if (!pc) continue;
+                const helper = cellStr(pc, 0);
+                if (!helper || !helper.includes("_")) continue;
+                const parts = helper.split("_");
+                if (parts.length < 3) continue;
+                const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === parts[0].trim().toLowerCase());
+                const yrNum = parseInt(parts[1].trim(), 10);
+                const acc = parts.slice(2).join("_").replace(/Cancel$/i, "").trim();
+                if (mIdx < 0 || isNaN(yrNum) || !acc) continue;
+                const paymentDate = cellStr(pc, 4);
+                if (!paymentDate) continue;
+                const mk = buildInternalIrMatchKeyJs(acc, yrNum, mIdx);
+                if (mk && !prfByAcctYm.has(mk)) {
+                  prfByAcctYm.set(mk, {
+                    paymentDate,
+                    dueDate: cellStr(pc, 3),
+                    rfpNumber: cellStr(pc, 9),
+                    rfpDate: cellStr(pc, 10),
+                    amount: cellStr(pc, 2),
+                    accountNumber: acc,
+                    year: yrNum,
+                    monthIndex: mIdx
+                  });
+                }
+              }
+            }
+          } catch (prfErr) {}
+        }
+
+        const v2027Parsed = [];
+        const v2027ByAcctYm = new Map();
+        let v2027LoadedOk = false;
+        let legacyLoadedOk = false;
+
+        // 1. Parse IR_RFPReqV2027 dynamically by header name (safe if Helper column is removed)
+        if (v2027Res && v2027Res.ok) {
+          const text = await v2027Res.text();
+          const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+          if (match && match[1]) {
+            const json = JSON.parse(match[1]);
+            const cols = json.table && Array.isArray(json.table.cols) ? json.table.cols : [];
+            const rows = json.table && Array.isArray(json.table.rows) ? json.table.rows : [];
+            v2027LoadedOk = rows.length > 0;
+            const headerIdx = new Map();
+            cols.forEach((col, idx) => {
+              const norm = String((col && col.label) || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+              if (norm && !headerIdx.has(norm)) headerIdx.set(norm, idx);
+            });
+            const findCol = (names, fallbackIdx) => {
+              for (const n of names) {
+                if (headerIdx.has(n)) return headerIdx.get(n);
+              }
+              return headerIdx.size === 0 ? fallbackIdx : -1;
+            };
+
+            const iReqId = findCol(["requestid", "reqid"], 0);
+            const iAcc = findCol(["accountno", "accountnumber", "account"], 1);
+            const iYear = findCol(["year", "billyear"], 2);
+            const iMonth = findCol(["month", "billmonth"], 3);
+            const iHelper = findCol(["helper", "lookupkey"], 4);
+            const iTxType = findCol(["transactiontype", "txtype", "type"], 5);
+            const iRfpNo = findCol(["rfpnumber", "rfpno", "rfp"], 6);
+            const iRfpDate = findCol(["rfpdate"], 7);
+            const iCvNo = findCol(["cvnumber", "cvno", "cvreference", "cv"], 8);
+            const iCvDate = findCol(["cvdate"], 9);
+            const iPayType = findCol(["paytype", "paymenttype"], 10);
+            const iPayDate = findCol(["paydate", "paymentdate"], 11);
+            const iStatus = findCol(["status"], 12);
+            const iUpdated = findCol(["lastupdated", "datesubmitted", "updatedat"], 13);
+
+            for (const r of rows) {
+              const c = r && r.c;
+              if (!c) continue;
+              const reqId = cellStr(c, iReqId);
+              const rawStatus = cellStr(c, iStatus);
+              if (/^(cancel(led)?|removed)$/i.test(rawStatus)) continue;
+
+              const txType = cellStr(c, iTxType);
+              const isPortalReqId = reqId.toUpperCase().startsWith("REQ-");
+              if (txType && !/^bills?$/i.test(txType) && !isPortalReqId) continue;
+
+              let acc = cellStr(c, iAcc);
+              const helperRaw = cellStr(c, iHelper);
+              if (!acc && helperRaw && helperRaw.includes("_")) {
+                const parts = helperRaw.split("_");
+                if (parts.length >= 3) acc = parts.slice(2).join("_").replace(/Cancel$/i, "").trim();
+              }
+              if (!acc || acc.toLowerCase() === "account no" || acc.toLowerCase() === "account number") continue;
+
+              const yr = parseInt(cellStr(c, iYear), 10);
+              const mRaw = cellStr(c, iMonth);
+              const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === mRaw.toLowerCase());
+              if (isNaN(yr) || mIdx < 0) continue;
+
+              const rfpNumber = cellStr(c, iRfpNo);
+              const paymentDate = cellStr(c, iPayDate);
+              const rec = {
+                requestId: reqId || "",
+                transactionType: txType || "Bills",
+                sourceSheet: "IR_RFPReqV2027",
+                accountNumber: acc,
+                lookupKey: normalizeAccountLookupKey(acc),
+                year: yr,
+                billMonth: BILL_MONTH_NAMES[mIdx],
+                monthIndex: mIdx,
+                dateSubmitted: cellStr(c, iUpdated),
+                dateFrom: "",
+                dateTo: "",
+                dueDate: "",
+                consumption: "",
+                payType: cellStr(c, iPayType),
+                rfpNumber,
+                rfpDate: cellStr(c, iRfpDate),
+                amount: "",
+                status: rawStatus || (paymentDate ? "PAID" : rfpNumber ? "WITH RFP" : "RECORDED"),
+                cvReference: cellStr(c, iCvNo),
+                cvDate: cellStr(c, iCvDate),
+                paymentDate
+              };
+              v2027Parsed.push(rec);
+              const mk = buildInternalIrMatchKeyJs(acc, yr, mIdx);
+              if (mk) {
+                if (!v2027ByAcctYm.has(mk)) v2027ByAcctYm.set(mk, []);
+                v2027ByAcctYm.get(mk).push(rec);
+              }
+            }
+          }
+        }
+
+        // 2. Parse legacy IR_RFPReq archive, enrich missing PRF pay dates from IR_PRFPayment, and merge (IR_RFPReqV2027 wins on overlap)
+        const legacyOnly = [];
+        const seenAcctYm = new Set(v2027ByAcctYm.keys());
+        if (legacyRes && legacyRes.ok) {
+          const text = await legacyRes.text();
           const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
           if (match && match[1]) {
             const json = JSON.parse(match[1]);
             const rows = json.table && json.table.rows ? json.table.rows : [];
-            const cellStr = (c, idx) => {
-              const cell = c && c[idx];
-              if (!cell) return "";
-              const val = cell.f !== undefined && cell.f !== null ? cell.f : cell.v;
-              return val !== undefined && val !== null ? String(val).trim() : "";
-            };
-            const parsed = [];
+            legacyLoadedOk = rows.length > 0;
             for (const r of rows) {
               const c = r && r.c;
               if (!c) continue;
@@ -19872,10 +20072,15 @@ function ensureOneTimePaymentHeaders(sheet) {
               const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === mRaw.toLowerCase());
               const cancel = cellStr(c, 20);
               if (isNaN(yr) || mIdx < 0 || /cancel/i.test(cancel) || /cancel$/i.test(c3)) continue;
-              const rfpNumber = cellStr(c, 16);
-              const paymentDate = cellStr(c, 23);
+              const mk = buildInternalIrMatchKeyJs(acc, yr, mIdx);
+              const prfHit = mk ? prfByAcctYm.get(mk) : null;
+              const rfpNumber = cellStr(c, 16) || (prfHit && prfHit.rfpNumber) || "";
+              const paymentDate = cellStr(c, 23) || (prfHit && prfHit.paymentDate) || "";
               const rawStatus = cellStr(c, 19);
-              parsed.push({
+              const legacyRec = {
+                requestId: "",
+                transactionType: "Bills",
+                sourceSheet: "IR_RFPReq",
                 accountNumber: acc,
                 lookupKey: normalizeAccountLookupKey(acc),
                 year: yr,
@@ -19884,26 +20089,74 @@ function ensureOneTimePaymentHeaders(sheet) {
                 dateSubmitted: cellStr(c, 8),
                 dateFrom: cellStr(c, 11),
                 dateTo: cellStr(c, 12),
-                dueDate: cellStr(c, 13),
+                dueDate: cellStr(c, 13) || (prfHit && prfHit.dueDate) || "",
                 consumption: cellStr(c, 14),
                 payType: cellStr(c, 15),
                 rfpNumber,
-                rfpDate: cellStr(c, 17),
-                amount: cellStr(c, 18),
+                rfpDate: cellStr(c, 17) || (prfHit && prfHit.rfpDate) || "",
+                amount: cellStr(c, 18) || (prfHit && prfHit.amount) || "",
                 status: rawStatus || (paymentDate ? "PAID" : rfpNumber ? "WITH RFP" : "RECORDED"),
                 cvReference: cellStr(c, 21),
                 cvDate: cellStr(c, 22),
                 paymentDate
-              });
+              };
+              const v2027Matches = mk ? v2027ByAcctYm.get(mk) : null;
+              if (v2027Matches && v2027Matches.length > 0) {
+                for (const vRec of v2027Matches) {
+                  if (!vRec.dueDate && legacyRec.dueDate) vRec.dueDate = legacyRec.dueDate;
+                  if (!vRec.dateFrom && legacyRec.dateFrom) vRec.dateFrom = legacyRec.dateFrom;
+                  if (!vRec.dateTo && legacyRec.dateTo) vRec.dateTo = legacyRec.dateTo;
+                  if (!vRec.amount && legacyRec.amount) vRec.amount = legacyRec.amount;
+                  if (!vRec.consumption && legacyRec.consumption) vRec.consumption = legacyRec.consumption;
+                  if (!vRec.paymentDate && prfHit && prfHit.paymentDate) vRec.paymentDate = prfHit.paymentDate;
+                }
+              } else {
+                if (mk) seenAcctYm.add(mk);
+                legacyOnly.push(legacyRec);
+              }
             }
-            irRfpReqRecords = parsed;
-            try {
-              localStorage.setItem("apechomes_ir_rfpreq_cache_v1", JSON.stringify(parsed.slice(-3000)));
-            } catch (e) {}
-            if (btnLabel) btnLabel.innerText = `Sync Records (${parsed.length.toLocaleString()})`;
-            if (currentTab === "report-due-lapsed") renderDueLapsedReport();
-            renderOverviewTwoColumn();
           }
+        }
+
+        // 3. Include any standalone legacy IR_PRFPayment rows not present in V2027 or legacy IR_RFPReq
+        const prfOnly = [];
+        for (const [mk, prf] of prfByAcctYm.entries()) {
+          if (seenAcctYm.has(mk)) continue;
+          prfOnly.push({
+            requestId: "",
+            transactionType: "Bills",
+            sourceSheet: "IR_PRFPayment",
+            accountNumber: prf.accountNumber,
+            lookupKey: normalizeAccountLookupKey(prf.accountNumber),
+            year: prf.year,
+            billMonth: BILL_MONTH_NAMES[prf.monthIndex],
+            monthIndex: prf.monthIndex,
+            dateSubmitted: "",
+            dateFrom: "",
+            dateTo: "",
+            dueDate: prf.dueDate,
+            consumption: "",
+            payType: "Online Payment",
+            rfpNumber: prf.rfpNumber,
+            rfpDate: prf.rfpDate,
+            amount: prf.amount,
+            status: "PAID",
+            cvReference: "",
+            cvDate: "",
+            paymentDate: prf.paymentDate
+          });
+        }
+
+        lastIrDualFetchSucceededJs = v2027LoadedOk && legacyLoadedOk;
+        const parsed = [...legacyOnly, ...prfOnly, ...v2027Parsed];
+        if (parsed.length > 0) {
+          irRfpReqRecords = parsed;
+          try {
+            localStorage.setItem("apechomes_ir_rfpreq_cache_v1", JSON.stringify(parsed.slice(-3000)));
+          } catch (e) {}
+          if (btnLabel) btnLabel.innerText = `Sync Records (${parsed.length.toLocaleString()})`;
+          if (currentTab === "report-due-lapsed") renderDueLapsedReport();
+          renderOverviewTwoColumn();
         }
       } catch (e) {
         if (btnLabel) btnLabel.innerText = irRfpReqRecords.length ? `Sync Records (${irRfpReqRecords.length.toLocaleString()})` : "Sync Records";
@@ -20181,19 +20434,31 @@ function ensureOneTimePaymentHeaders(sheet) {
         scopedBillers = scopedBillers.filter(b => !isAccountInactive(b));
       }
 
+      const rbpByReqIdDue = new Map();
+      for (const req of paymentRequests) {
+        if (req.requestId) rbpByReqIdDue.set(String(req.requestId).trim().toUpperCase(), req);
+      }
+
       const irMap = new Map();
       for (const rec of irRfpReqRecords) {
-        const k = normalizeAccountLookupKey(rec.accountNumber);
+        const linkedRbp = rec.requestId ? rbpByReqIdDue.get(String(rec.requestId).trim().toUpperCase()) : null;
+        const effectiveAcc = rec.accountNumber || (linkedRbp && linkedRbp.accountNumber) || "";
+        const k = normalizeAccountLookupKey(effectiveAcc);
         if (!k) continue;
-        const dueD = parseCalDayJs(rec.dueDate);
-        const fromD = parseCalDayJs(rec.dateFrom);
-        const toD = parseCalDayJs(rec.dateTo);
+        const effectiveDueDate = rec.dueDate || (linkedRbp && linkedRbp.dueDate) || "";
+        const aiExt = linkedRbp && linkedRbp.extractedBillData;
+        const effectiveDateFrom = rec.dateFrom || (aiExt && aiExt.cycleFrom && aiExt.cycleFrom !== "UNREADABLE" ? aiExt.cycleFrom : "");
+        const effectiveDateTo = rec.dateTo || (aiExt && aiExt.cycleTo && aiExt.cycleTo !== "UNREADABLE" ? aiExt.cycleTo : "");
+        const effectiveAmount = rec.amount || (aiExt && aiExt.totalAmount && aiExt.totalAmount !== "UNREADABLE" ? aiExt.totalAmount : (aiExt && aiExt.currentAmount && aiExt.currentAmount !== "UNREADABLE" ? aiExt.currentAmount : ""));
+        const dueD = parseCalDayJs(effectiveDueDate);
+        const fromD = parseCalDayJs(effectiveDateFrom);
+        const toD = parseCalDayJs(effectiveDateTo);
         const billYm = rec.year * 12 + rec.monthIndex;
         const dueYm = dueD ? dueD.getFullYear() * 12 + dueD.getMonth() : billYm;
         const dueDay = dueD ? dueD.getDate() : null;
         const toDay = toD ? toD.getDate() : null;
         if (!irMap.has(k)) irMap.set(k, []);
-        irMap.get(k).push({ ...rec, billYm, dueD, dueYm, dueDay, fromD, toD, toDay });
+        irMap.get(k).push({ ...rec, accountNumber: effectiveAcc, dueDate: effectiveDueDate, dateFrom: effectiveDateFrom, dateTo: effectiveDateTo, amount: effectiveAmount, billYm, dueD, dueYm, dueDay, fromD, toD, toDay });
       }
 
       const rbpMap = new Map();
@@ -20921,7 +21186,7 @@ function ensureOneTimePaymentHeaders(sheet) {
       if (found) return found;
       const allMerged = paymentRequests.map(r => paymentEditsOverrides[r.requestId] ? { ...r, ...paymentEditsOverrides[r.requestId] } : r);
       const matchedReqs = allMerged.filter(r => normalizeAccountLookupKey(r.accountNumber) === lookupKey);
-      const matchedIr = (irRfpReqRecords || []).filter(ir => normalizeAccountLookupKey(ir.lookupKey || ir.accountNumber) === lookupKey);
+      const matchedIr = (irRfpReqRecords || []).filter(ir => normalizeAccountLookupKey(ir.accountNumber) === lookupKey);
       const seedReq = matchedReqs[0];
       if (!seedReq && matchedIr.length === 0) return null;
       const cleanAcc = String(seedReq?.accountNumber || matchedIr[0]?.accountNumber || lookupKey).split("_")[0].trim();
@@ -21169,17 +21434,27 @@ function ensureOneTimePaymentHeaders(sheet) {
       const masterBillers = deduplicateBillersList(billers);
       const userAccountKeys = buildUserFiledAccountKeysSet(masterBillers);
 
+      const rbpByReqIdOverview = new Map();
+      for (const req of paymentRequests) {
+        if (req.requestId) rbpByReqIdOverview.set(String(req.requestId).trim().toUpperCase(), req);
+      }
+
       const irMap = new Map();
       for (const rec of irRfpReqRecords) {
-        const k = normalizeAccountLookupKey(rec.accountNumber);
+        const linkedRbp = rec.requestId ? rbpByReqIdOverview.get(String(rec.requestId).trim().toUpperCase()) : null;
+        const effectiveAcc = rec.accountNumber || (linkedRbp && linkedRbp.accountNumber) || "";
+        const k = normalizeAccountLookupKey(effectiveAcc);
         if (!k) continue;
-        const dueD = parseCalDayJs(rec.dueDate);
-        const toD = parseCalDayJs(rec.dateTo);
+        const effectiveDueDate = rec.dueDate || (linkedRbp && linkedRbp.dueDate) || "";
+        const aiExt = linkedRbp && linkedRbp.extractedBillData;
+        const effectiveDateTo = rec.dateTo || (aiExt && aiExt.cycleTo && aiExt.cycleTo !== "UNREADABLE" ? aiExt.cycleTo : "");
+        const dueD = parseCalDayJs(effectiveDueDate);
+        const toD = parseCalDayJs(effectiveDateTo);
         const billYm = rec.year * 12 + rec.monthIndex;
         const dueYm = dueD ? dueD.getFullYear() * 12 + dueD.getMonth() : billYm;
         const dueDay = dueD ? dueD.getDate() : null;
         if (!irMap.has(k)) irMap.set(k, []);
-        irMap.get(k).push({ ...rec, billYm, dueD, dueYm, dueDay, toD });
+        irMap.get(k).push({ ...rec, accountNumber: effectiveAcc, dueDate: effectiveDueDate, dateTo: effectiveDateTo, billYm, dueD, dueYm, dueDay, toD });
       }
 
       const rbpMap = new Map();
