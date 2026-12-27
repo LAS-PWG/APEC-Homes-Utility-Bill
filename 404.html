@@ -13028,7 +13028,7 @@ function ensureOneTimePaymentHeaders(sheet) {
                   : '';
                 return `
                   <div class="mt-1 flex flex-wrap items-center gap-1">
-                    ${(item.lutStatusSynced && canViewPayLutSynced) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20" title="Synced from LUT_RBP_Status Col H (Visible via Mod Access: View LUT Synced Flag)">LUT Synced</span>` : ''}
+                    ${(item.lutStatusSynced && canViewPayLutSynced) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20" title="Synced from Utility Bill V2027 / IR (Visible via Mod Access: View LUT Synced Flag)">V2027 Synced</span>` : ''}
                     ${rowAi ? `<button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer leading-none" title="${aiTooltip}">✨</button>` : ''}
                     ${item.rfp ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">RFP: ${escapeHtml(item.rfp)}</span>` : ''}
                     ${item.cv ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">CV: ${escapeHtml(item.cv)}</span>` : ''}

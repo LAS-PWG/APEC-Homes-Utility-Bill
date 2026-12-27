@@ -124,7 +124,7 @@ function setupAiExtractionSheetNow() {
  * and caches the compact JSON payload in CacheService for 60 seconds (zero IMPORTRANGE, zero writes).
  */
 function readV2027DirectFeed(forceRefresh) {
-  var CACHE_PREFIX = 'v2027_direct_feed_v1_';
+  var CACHE_PREFIX = 'v2027_direct_feed_v2_';
   var CACHE_TTL_SEC = 60;
   var CHUNK_SIZE = 85000;
   var cache = CacheService.getScriptCache();
@@ -216,9 +216,10 @@ function readV2027DirectFeed(forceRefresh) {
     }
   }
 
-  // 2. SOA (A:SOA ID, B:Type, C:Year, D:Month, E:Account No, H:From, I:To, J:Due Date, L:Consumption, P:Total Due)
+  // 2. SOA (A:SOA ID, B:Type, C:Year, D:Month, E:Account No, H:From, I:To, J:Due Date, L:Consumption, P:Total Due, T:Defer Status)
   var soaById = {};
   var soaByAcctYm = {};
+  var soaList = [];
   var soaSheet = ss.getSheetByName('SOA');
   if (soaSheet && soaSheet.getLastRow() >= 2) {
     var soaVals = soaSheet.getDataRange().getDisplayValues();
@@ -233,6 +234,7 @@ function readV2027DirectFeed(forceRefresh) {
     var iSDue = colIdx(soaH, ['duedate', 'due'], 9);
     var iSCons = colIdx(soaH, ['consumption'], 11);
     var iSTotal = colIdx(soaH, ['totaldue', 'amount', 'currentdue'], 15);
+    var iSDefer = colIdx(soaH, ['deferstatus'], 19);
     for (var s = 1; s < soaVals.length; s++) {
       var sType = valAt(soaVals[s], iSType);
       var sId = valAt(soaVals[s], iSId);
@@ -240,16 +242,24 @@ function readV2027DirectFeed(forceRefresh) {
       var sAcc = valAt(soaVals[s], iSAcc);
       var sYr = parseInt(valAt(soaVals[s], iSYear), 10);
       var sMIdx = parseMonthIndex(valAt(soaVals[s], iSMonth));
+      var sDefer = valAt(soaVals[s], iSDefer);
+      if (/^(cancel(led)?|removed)$/i.test(sDefer)) continue;
       var sObj = {
+        requestId: sId,
+        accountNumber: sAcc,
+        year: sYr,
+        monthIndex: sMIdx,
         dateFrom: valAt(soaVals[s], iSFrom),
         dateTo: valAt(soaVals[s], iSTo),
         dueDate: valAt(soaVals[s], iSDue),
         consumption: valAt(soaVals[s], iSCons),
-        amount: valAt(soaVals[s], iSTotal)
+        amount: valAt(soaVals[s], iSTotal),
+        deferStatus: sDefer
       };
       if (sId) soaById[sId.toUpperCase()] = sObj;
       var sKey = acctYmKey(sAcc, sYr, sMIdx);
       if (sKey && !soaByAcctYm[sKey]) soaByAcctYm[sKey] = sObj;
+      soaList.push(sObj);
     }
   }
 
@@ -376,16 +386,15 @@ function readV2027DirectFeed(forceRefresh) {
     }
   }
 
-  // 5. Include Online_Payment bills already paid online that don't have an RFP_Request row yet
+  // 5. Include Online_Payment bills not yet in RFP_Request (both PAID online and pending/in-process online bills -> UNDER REVIEW)
   for (var m = 0; m < onlineList.length; m++) {
     var op = onlineList[m];
     if (!op.accountNumber || isNaN(op.year) || op.monthIndex < 0) continue;
     var opIdKey = op.requestId ? op.requestId.toUpperCase() : '';
     var opKey = acctYmKey(op.accountNumber, op.year, op.monthIndex);
     if ((opIdKey && emittedReqIds[opIdKey]) || (opKey && emittedAcctYm[opKey])) continue;
-    // Only emit Online_Payment rows that have a Payment Date or active status (avoid false fulfillment on empty drafts)
-    if (!op.paymentDate && !/paid/i.test(op.status)) continue;
     var sHit = (opIdKey && soaById[opIdKey]) || (opKey && soaByAcctYm[opKey]) || null;
+    var opResolvedStatus = op.paymentDate ? 'PAID' : (op.status && /paid/i.test(op.status) ? 'PAID' : 'UNDER REVIEW');
     records.push([
       op.requestId,
       op.accountNumber,
@@ -402,14 +411,45 @@ function readV2027DirectFeed(forceRefresh) {
       '',
       '',
       op.paymentDate,
-      op.paymentDate ? 'PAID' : (op.status || 'PAID')
+      opResolvedStatus
     ]);
+    if (opIdKey) emittedReqIds[opIdKey] = true;
+    if (opKey) emittedAcctYm[opKey] = true;
+  }
+
+  // 6. Include SOA bills already logged in Utility Bill V2027 awaiting RFP / Online Payment -> UNDER REVIEW
+  for (var si = 0; si < soaList.length; si++) {
+    var soa = soaList[si];
+    if (!soa.accountNumber || isNaN(soa.year) || soa.monthIndex < 0) continue;
+    var soaIdKey = soa.requestId ? soa.requestId.toUpperCase() : '';
+    var soaKey = acctYmKey(soa.accountNumber, soa.year, soa.monthIndex);
+    if ((soaIdKey && emittedReqIds[soaIdKey]) || (soaKey && emittedAcctYm[soaKey])) continue;
+    records.push([
+      soa.requestId,
+      soa.accountNumber,
+      soa.year,
+      soa.monthIndex,
+      soa.dueDate,
+      soa.dateFrom,
+      soa.dateTo,
+      soa.amount,
+      soa.consumption,
+      'SOA Logged',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'UNDER REVIEW'
+    ]);
+    if (soaIdKey) emittedReqIds[soaIdKey] = true;
+    if (soaKey) emittedAcctYm[soaKey] = true;
   }
 
   var payload = JSON.stringify({
     status: 'success',
     source: 'Utility Bill V2027 Direct',
-    scriptVersion: 'v3.8.0-direct-v2027',
+    scriptVersion: 'v3.8.1-direct-v2027',
     count: records.length,
     records: records
   });
@@ -451,7 +491,7 @@ function doGet(e) {
   ensureAiExtractionHeaders(aiSheet);
   return ContentService.createTextOutput(JSON.stringify({
     status: 'success',
-    scriptVersion: 'v3.8.0-direct-v2027',
+    scriptVersion: 'v3.8.1-direct-v2027',
     spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
     oneTimePaymentEnabled: true,
     oneTimeSequentialUploadEnabled: true,
