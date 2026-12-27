@@ -19887,11 +19887,14 @@ function ensureOneTimePaymentHeaders(sheet) {
       const btnLabel = document.getElementById("repDueSyncBtnLabel");
       if (btnLabel && manual) btnLabel.innerText = "Syncing...";
       try {
-        const v2027Url = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("IR_RFPReqV2027")}`;
+        const directV2027Url = (typeof USER_SCRIPT_URL === "string" && USER_SCRIPT_URL && !USER_SCRIPT_URL.includes("YOUR_"))
+          ? `${USER_SCRIPT_URL}?action=getIrV2027${manual ? "&force=1" : ""}`
+          : "";
+        const v2027GvizFallbackUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("IR_RFPReqV2027")}`;
         const legacyUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent("IR_RFPReq")}`;
         const prfUrl = `https://docs.google.com/spreadsheets/d/${BILL_PAYMENT_SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("IR_PRFPayment")}`;
-        const [v2027Res, legacyRes, prfRes] = await Promise.all([
-          fetch(v2027Url).catch(() => null),
+        const [directV2027Res, legacyRes, prfRes] = await Promise.all([
+          directV2027Url ? fetch(directV2027Url).catch(() => null) : Promise.resolve(null),
           fetch(legacyUrl).catch(() => null),
           fetch(prfUrl).catch(() => null)
         ]);
@@ -19948,96 +19951,146 @@ function ensureOneTimePaymentHeaders(sheet) {
         let v2027LoadedOk = false;
         let legacyLoadedOk = false;
 
-        // 1. Parse IR_RFPReqV2027 dynamically by header name (safe if Helper column is removed)
-        if (v2027Res && v2027Res.ok) {
-          const text = await v2027Res.text();
-          const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
-          if (match && match[1]) {
-            const json = JSON.parse(match[1]);
-            const cols = json.table && Array.isArray(json.table.cols) ? json.table.cols : [];
-            const rows = json.table && Array.isArray(json.table.rows) ? json.table.rows : [];
-            v2027LoadedOk = rows.length > 0;
-            const headerIdx = new Map();
-            cols.forEach((col, idx) => {
-              const norm = String((col && col.label) || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-              if (norm && !headerIdx.has(norm)) headerIdx.set(norm, idx);
-            });
-            const findCol = (names, fallbackIdx) => {
-              for (const n of names) {
-                if (headerIdx.has(n)) return headerIdx.get(n);
+        // 1a. Primary: Direct read-only Utility Bill V2027 feed via USER_SCRIPT_URL?action=getIrV2027
+        if (directV2027Res && directV2027Res.ok) {
+          try {
+            const directJson = await directV2027Res.json();
+            if (directJson && directJson.status === "success" && Array.isArray(directJson.records) && directJson.records.length > 0) {
+              v2027LoadedOk = true;
+              for (const row of directJson.records) {
+                if (!Array.isArray(row) || row.length < 16) continue;
+                const reqId = String(row[0] || "").trim();
+                const acc = String(row[1] || "").trim();
+                const yr = Number(row[2]);
+                const mIdx = Number(row[3]);
+                if (!acc || isNaN(yr) || mIdx < 0 || mIdx > 11) continue;
+                const rec = {
+                  requestId: reqId,
+                  transactionType: "Bills",
+                  sourceSheet: "IR_RFPReqV2027",
+                  accountNumber: acc,
+                  lookupKey: normalizeAccountLookupKey(acc),
+                  year: yr,
+                  billMonth: BILL_MONTH_NAMES[mIdx],
+                  monthIndex: mIdx,
+                  dateSubmitted: "",
+                  dueDate: String(row[4] || "").trim(),
+                  dateFrom: String(row[5] || "").trim(),
+                  dateTo: String(row[6] || "").trim(),
+                  amount: String(row[7] || "").trim(),
+                  consumption: String(row[8] || "").trim(),
+                  payType: String(row[9] || "").trim(),
+                  rfpNumber: String(row[10] || "").trim(),
+                  rfpDate: String(row[11] || "").trim(),
+                  cvReference: String(row[12] || "").trim(),
+                  cvDate: String(row[13] || "").trim(),
+                  paymentDate: String(row[14] || "").trim(),
+                  status: String(row[15] || "").trim() || "RECORDED"
+                };
+                v2027Parsed.push(rec);
+                const mk = buildInternalIrMatchKeyJs(acc, yr, mIdx);
+                if (mk) {
+                  if (!v2027ByAcctYm.has(mk)) v2027ByAcctYm.set(mk, []);
+                  v2027ByAcctYm.get(mk).push(rec);
+                }
               }
-              return headerIdx.size === 0 ? fallbackIdx : -1;
-            };
+            }
+          } catch (directErr) {}
+        }
 
-            const iReqId = findCol(["requestid", "reqid"], 0);
-            const iAcc = findCol(["accountno", "accountnumber", "account"], 1);
-            const iYear = findCol(["year", "billyear"], 2);
-            const iMonth = findCol(["month", "billmonth"], 3);
-            const iHelper = findCol(["helper", "lookupkey"], 4);
-            const iTxType = findCol(["transactiontype", "txtype", "type"], 5);
-            const iRfpNo = findCol(["rfpnumber", "rfpno", "rfp"], 6);
-            const iRfpDate = findCol(["rfpdate"], 7);
-            const iCvNo = findCol(["cvnumber", "cvno", "cvreference", "cv"], 8);
-            const iCvDate = findCol(["cvdate"], 9);
-            const iPayType = findCol(["paytype", "paymenttype"], 10);
-            const iPayDate = findCol(["paydate", "paymentdate"], 11);
-            const iStatus = findCol(["status"], 12);
-            const iUpdated = findCol(["lastupdated", "datesubmitted", "updatedat"], 13);
-
-            for (const r of rows) {
-              const c = r && r.c;
-              if (!c) continue;
-              const reqId = cellStr(c, iReqId);
-              const rawStatus = cellStr(c, iStatus);
-              if (/^(cancel(led)?|removed)$/i.test(rawStatus)) continue;
-
-              const txType = cellStr(c, iTxType);
-              const isPortalReqId = reqId.toUpperCase().startsWith("REQ-");
-              if (txType && !/^bills?$/i.test(txType) && !isPortalReqId) continue;
-
-              let acc = cellStr(c, iAcc);
-              const helperRaw = cellStr(c, iHelper);
-              if (!acc && helperRaw && helperRaw.includes("_")) {
-                const parts = helperRaw.split("_");
-                if (parts.length >= 3) acc = parts.slice(2).join("_").replace(/Cancel$/i, "").trim();
-              }
-              if (!acc || acc.toLowerCase() === "account no" || acc.toLowerCase() === "account number") continue;
-
-              const yr = parseInt(cellStr(c, iYear), 10);
-              const mRaw = cellStr(c, iMonth);
-              const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === mRaw.toLowerCase());
-              if (isNaN(yr) || mIdx < 0) continue;
-
-              const rfpNumber = cellStr(c, iRfpNo);
-              const paymentDate = cellStr(c, iPayDate);
-              const rec = {
-                requestId: reqId || "",
-                transactionType: txType || "Bills",
-                sourceSheet: "IR_RFPReqV2027",
-                accountNumber: acc,
-                lookupKey: normalizeAccountLookupKey(acc),
-                year: yr,
-                billMonth: BILL_MONTH_NAMES[mIdx],
-                monthIndex: mIdx,
-                dateSubmitted: cellStr(c, iUpdated),
-                dateFrom: "",
-                dateTo: "",
-                dueDate: "",
-                consumption: "",
-                payType: cellStr(c, iPayType),
-                rfpNumber,
-                rfpDate: cellStr(c, iRfpDate),
-                amount: "",
-                status: rawStatus || (paymentDate ? "PAID" : rfpNumber ? "WITH RFP" : "RECORDED"),
-                cvReference: cellStr(c, iCvNo),
-                cvDate: cellStr(c, iCvDate),
-                paymentDate
+        // 1b. Seamless transition fallback: IR_RFPReqV2027 GViz tab if Apps Script v3.8.0 is not yet deployed
+        if (!v2027LoadedOk) {
+          const v2027Res = await fetch(v2027GvizFallbackUrl).catch(() => null);
+          if (v2027Res && v2027Res.ok) {
+            const text = await v2027Res.text();
+            const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+            if (match && match[1]) {
+              const json = JSON.parse(match[1]);
+              const cols = json.table && Array.isArray(json.table.cols) ? json.table.cols : [];
+              const rows = json.table && Array.isArray(json.table.rows) ? json.table.rows : [];
+              v2027LoadedOk = rows.length > 0;
+              const headerIdx = new Map();
+              cols.forEach((col, idx) => {
+                const norm = String((col && col.label) || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+                if (norm && !headerIdx.has(norm)) headerIdx.set(norm, idx);
+              });
+              const findCol = (names, fallbackIdx) => {
+                for (const n of names) {
+                  if (headerIdx.has(n)) return headerIdx.get(n);
+                }
+                return headerIdx.size === 0 ? fallbackIdx : -1;
               };
-              v2027Parsed.push(rec);
-              const mk = buildInternalIrMatchKeyJs(acc, yr, mIdx);
-              if (mk) {
-                if (!v2027ByAcctYm.has(mk)) v2027ByAcctYm.set(mk, []);
-                v2027ByAcctYm.get(mk).push(rec);
+
+              const iReqId = findCol(["requestid", "reqid"], 0);
+              const iAcc = findCol(["accountno", "accountnumber", "account"], 1);
+              const iYear = findCol(["year", "billyear"], 2);
+              const iMonth = findCol(["month", "billmonth"], 3);
+              const iHelper = findCol(["helper", "lookupkey"], 4);
+              const iTxType = findCol(["transactiontype", "txtype", "type"], 5);
+              const iRfpNo = findCol(["rfpnumber", "rfpno", "rfp"], 6);
+              const iRfpDate = findCol(["rfpdate"], 7);
+              const iCvNo = findCol(["cvnumber", "cvno", "cvreference", "cv"], 8);
+              const iCvDate = findCol(["cvdate"], 9);
+              const iPayType = findCol(["paytype", "paymenttype"], 10);
+              const iPayDate = findCol(["paydate", "paymentdate"], 11);
+              const iStatus = findCol(["status"], 12);
+              const iUpdated = findCol(["lastupdated", "datesubmitted", "updatedat"], 13);
+
+              for (const r of rows) {
+                const c = r && r.c;
+                if (!c) continue;
+                const reqId = cellStr(c, iReqId);
+                const rawStatus = cellStr(c, iStatus);
+                if (/^(cancel(led)?|removed)$/i.test(rawStatus)) continue;
+
+                const txType = cellStr(c, iTxType);
+                const isPortalReqId = reqId.toUpperCase().startsWith("REQ-");
+                if (txType && !/^bills?$/i.test(txType) && !isPortalReqId) continue;
+
+                let acc = cellStr(c, iAcc);
+                const helperRaw = cellStr(c, iHelper);
+                if (!acc && helperRaw && helperRaw.includes("_")) {
+                  const parts = helperRaw.split("_");
+                  if (parts.length >= 3) acc = parts.slice(2).join("_").replace(/Cancel$/i, "").trim();
+                }
+                if (!acc || acc.toLowerCase() === "account no" || acc.toLowerCase() === "account number") continue;
+
+                const yr = parseInt(cellStr(c, iYear), 10);
+                const mRaw = cellStr(c, iMonth);
+                const mIdx = BILL_MONTH_NAMES.findIndex(m => m.toLowerCase() === mRaw.toLowerCase());
+                if (isNaN(yr) || mIdx < 0) continue;
+
+                const rfpNumber = cellStr(c, iRfpNo);
+                const paymentDate = cellStr(c, iPayDate);
+                const rec = {
+                  requestId: reqId || "",
+                  transactionType: txType || "Bills",
+                  sourceSheet: "IR_RFPReqV2027",
+                  accountNumber: acc,
+                  lookupKey: normalizeAccountLookupKey(acc),
+                  year: yr,
+                  billMonth: BILL_MONTH_NAMES[mIdx],
+                  monthIndex: mIdx,
+                  dateSubmitted: cellStr(c, iUpdated),
+                  dateFrom: "",
+                  dateTo: "",
+                  dueDate: "",
+                  consumption: "",
+                  payType: cellStr(c, iPayType),
+                  rfpNumber,
+                  rfpDate: cellStr(c, iRfpDate),
+                  amount: "",
+                  status: rawStatus || (paymentDate ? "PAID" : rfpNumber ? "WITH RFP" : "RECORDED"),
+                  cvReference: cellStr(c, iCvNo),
+                  cvDate: cellStr(c, iCvDate),
+                  paymentDate
+                };
+                v2027Parsed.push(rec);
+                const mk = buildInternalIrMatchKeyJs(acc, yr, mIdx);
+                if (mk) {
+                  if (!v2027ByAcctYm.has(mk)) v2027ByAcctYm.set(mk, []);
+                  v2027ByAcctYm.get(mk).push(rec);
+                }
               }
             }
           }

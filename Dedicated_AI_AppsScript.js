@@ -7,11 +7,13 @@
 //   3. Text-Only Cell Edits in "Bill Sub WebApp Requests" (Billing & Enrollment Details)
 //   4. Dedicated Free AI Statement Extractions ("AI_SOA_Extractions") Keyed by Request ID (Col A)
 //   5. Running Historical Account Status ("Account_Status_History") — Append-only on UserData workbook
+//   6. Direct Read-Only Bills Processing V2027 Feed (?action=getIrV2027) from "Utility Bill V2027"
 // ============================================================================
 var USER_DATA_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';
 var UTILITY_SPREADSHEET_ID = '1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA';
 var AI_EXTRACTION_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';
 var AI_EXTRACTION_SHEET_NAME = 'AI_SOA_Extractions';
+var BILLS_PROCESSING_V2027_SPREADSHEET_ID = '1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc';
 
 function getUserSpreadsheet(customId) {
   try {
@@ -116,7 +118,330 @@ function setupAiExtractionSheetNow() {
   return authorizeDriveAndSheets();
 }
 
+/**
+ * Strictly READ-ONLY direct feed from private "Utility Bill V2027" (1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc).
+ * Joins RFP_Request + SOA + Online_Payment + CV_OR in memory (Request ID primary, Account+Year+Month fallback)
+ * and caches the compact JSON payload in CacheService for 60 seconds (zero IMPORTRANGE, zero writes).
+ */
+function readV2027DirectFeed(forceRefresh) {
+  var CACHE_PREFIX = 'v2027_direct_feed_v1_';
+  var CACHE_TTL_SEC = 60;
+  var CHUNK_SIZE = 85000;
+  var cache = CacheService.getScriptCache();
+
+  if (!forceRefresh) {
+    try {
+      var metaRaw = cache.get(CACHE_PREFIX + 'meta');
+      if (metaRaw) {
+        var meta = JSON.parse(metaRaw);
+        if (meta && meta.chunks > 0) {
+          var keys = [];
+          for (var ci = 0; ci < meta.chunks; ci++) keys.push(CACHE_PREFIX + 'c' + ci);
+          var parts = cache.getAll(keys);
+          var assembled = '';
+          var complete = true;
+          for (var cj = 0; cj < keys.length; cj++) {
+            if (!parts[keys[cj]]) { complete = false; break; }
+            assembled += parts[keys[cj]];
+          }
+          if (complete && assembled) {
+            return assembled;
+          }
+        }
+      }
+    } catch (cacheReadErr) {}
+  }
+
+  var BILL_MONTHS = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+  function parseMonthIndex(raw) {
+    var s = String(raw || '').trim().toLowerCase();
+    if (!s) return -1;
+    for (var i = 0; i < BILL_MONTHS.length; i++) {
+      if (BILL_MONTHS[i].toLowerCase() === s || BILL_MONTHS[i].slice(0, 3).toLowerCase() === s) return i;
+    }
+    return -1;
+  }
+  function normAcc(acc) {
+    return String(acc || '').split('_')[0].trim().toLowerCase().replace(/^0+(?=\d)/, '');
+  }
+  function acctYmKey(acc, yr, mIdx) {
+    var a = normAcc(acc);
+    if (!a || isNaN(yr) || mIdx < 0 || mIdx > 11) return '';
+    return yr + '|' + mIdx + '|' + a;
+  }
+  function headerMap(headerRow) {
+    var map = {};
+    for (var i = 0; i < headerRow.length; i++) {
+      var norm = String(headerRow[i] || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (norm && map[norm] === undefined) map[norm] = i;
+    }
+    return map;
+  }
+  function colIdx(hMap, names, fallback) {
+    for (var i = 0; i < names.length; i++) {
+      if (hMap[names[i]] !== undefined) return hMap[names[i]];
+    }
+    return fallback;
+  }
+  function valAt(row, idx) {
+    return (idx >= 0 && idx < row.length) ? String(row[idx] || '').trim() : '';
+  }
+
+  var ss = SpreadsheetApp.openById(BILLS_PROCESSING_V2027_SPREADSHEET_ID);
+
+  // 1. CV_OR (A:Developer, B:RFP No, C:CV No, D:CV Date, E:Receipt Type, F:Receipt Date)
+  var cvByRfp = {};
+  var cvSheet = ss.getSheetByName('CV_OR');
+  if (cvSheet && cvSheet.getLastRow() >= 2) {
+    var cvVals = cvSheet.getDataRange().getDisplayValues();
+    var cvH = headerMap(cvVals[0]);
+    var iCvRfp = colIdx(cvH, ['rfpno', 'rfpnumber', 'rfp'], 1);
+    var iCvNo = colIdx(cvH, ['cvno', 'cvnumber', 'cv'], 2);
+    var iCvDate = colIdx(cvH, ['cvdate'], 3);
+    var iRcptDate = colIdx(cvH, ['receiptdate', 'ordate', 'datepaid'], 5);
+    for (var r = 1; r < cvVals.length; r++) {
+      var rfpKey = valAt(cvVals[r], iCvRfp).toUpperCase();
+      if (!rfpKey) continue;
+      var existingCv = cvByRfp[rfpKey] || { cvNo: '', cvDate: '', receiptDate: '' };
+      var cNo = valAt(cvVals[r], iCvNo);
+      var cDate = valAt(cvVals[r], iCvDate);
+      var rDate = valAt(cvVals[r], iRcptDate);
+      if (cNo && !existingCv.cvNo) existingCv.cvNo = cNo;
+      if (cDate && !existingCv.cvDate) existingCv.cvDate = cDate;
+      if (rDate && !existingCv.receiptDate) existingCv.receiptDate = rDate;
+      cvByRfp[rfpKey] = existingCv;
+    }
+  }
+
+  // 2. SOA (A:SOA ID, B:Type, C:Year, D:Month, E:Account No, H:From, I:To, J:Due Date, L:Consumption, P:Total Due)
+  var soaById = {};
+  var soaByAcctYm = {};
+  var soaSheet = ss.getSheetByName('SOA');
+  if (soaSheet && soaSheet.getLastRow() >= 2) {
+    var soaVals = soaSheet.getDataRange().getDisplayValues();
+    var soaH = headerMap(soaVals[0]);
+    var iSId = colIdx(soaH, ['soaid', 'requestid', 'reqid'], 0);
+    var iSType = colIdx(soaH, ['type', 'transactiontype'], 1);
+    var iSYear = colIdx(soaH, ['year', 'billyear'], 2);
+    var iSMonth = colIdx(soaH, ['month', 'billmonth'], 3);
+    var iSAcc = colIdx(soaH, ['accountno', 'accountnumber'], 4);
+    var iSFrom = colIdx(soaH, ['from', 'datefrom'], 7);
+    var iSTo = colIdx(soaH, ['to', 'dateto'], 8);
+    var iSDue = colIdx(soaH, ['duedate', 'due'], 9);
+    var iSCons = colIdx(soaH, ['consumption'], 11);
+    var iSTotal = colIdx(soaH, ['totaldue', 'amount', 'currentdue'], 15);
+    for (var s = 1; s < soaVals.length; s++) {
+      var sType = valAt(soaVals[s], iSType);
+      var sId = valAt(soaVals[s], iSId);
+      if (sType && !/^bills?$/i.test(sType) && !/^REQ-/i.test(sId)) continue;
+      var sAcc = valAt(soaVals[s], iSAcc);
+      var sYr = parseInt(valAt(soaVals[s], iSYear), 10);
+      var sMIdx = parseMonthIndex(valAt(soaVals[s], iSMonth));
+      var sObj = {
+        dateFrom: valAt(soaVals[s], iSFrom),
+        dateTo: valAt(soaVals[s], iSTo),
+        dueDate: valAt(soaVals[s], iSDue),
+        consumption: valAt(soaVals[s], iSCons),
+        amount: valAt(soaVals[s], iSTotal)
+      };
+      if (sId) soaById[sId.toUpperCase()] = sObj;
+      var sKey = acctYmKey(sAcc, sYr, sMIdx);
+      if (sKey && !soaByAcctYm[sKey]) soaByAcctYm[sKey] = sObj;
+    }
+  }
+
+  // 3. Online_Payment (A:SOA ID, B:Account No, C:Due Date, E:Total Due, F:Pay Type, G:Status, J:Payment Date, K:Actual Amount Paid, S:Type, T:Year, U:Month)
+  var onlineById = {};
+  var onlineByAcctYm = {};
+  var onlineList = [];
+  var opSheet = ss.getSheetByName('Online_Payment');
+  if (opSheet && opSheet.getLastRow() >= 2) {
+    var opVals = opSheet.getDataRange().getDisplayValues();
+    var opH = headerMap(opVals[0]);
+    var iOId = colIdx(opH, ['soaid', 'requestid', 'reqid'], 0);
+    var iOAcc = colIdx(opH, ['accountno', 'accountnumber'], 1);
+    var iODue = colIdx(opH, ['duedate', 'due'], 2);
+    var iOTotal = colIdx(opH, ['totaldue'], 4);
+    var iOPayType = colIdx(opH, ['paytype'], 5);
+    var iOStatus = colIdx(opH, ['status'], 6);
+    var iOPayDate = colIdx(opH, ['paymentdate', 'paydate'], 9);
+    var iOActual = colIdx(opH, ['actualamountpaid', 'amount'], 10);
+    var iOType = colIdx(opH, ['type', 'transactiontype'], 18);
+    var iOYear = colIdx(opH, ['year'], 19);
+    var iOMonth = colIdx(opH, ['month'], 20);
+    for (var o = 1; o < opVals.length; o++) {
+      var oSt = valAt(opVals[o], iOStatus);
+      if (/^(cancel(led)?|removed)$/i.test(oSt)) continue;
+      var oId = valAt(opVals[o], iOId);
+      var oType = valAt(opVals[o], iOType);
+      if (oType && !/^bills?$/i.test(oType) && !/^REQ-/i.test(oId)) continue;
+      var oAcc = valAt(opVals[o], iOAcc);
+      var oYr = parseInt(valAt(opVals[o], iOYear), 10);
+      var oMIdx = parseMonthIndex(valAt(opVals[o], iOMonth));
+      var oObj = {
+        requestId: oId,
+        accountNumber: oAcc,
+        year: oYr,
+        monthIndex: oMIdx,
+        dueDate: valAt(opVals[o], iODue),
+        amount: valAt(opVals[o], iOActual) || valAt(opVals[o], iOTotal),
+        payType: valAt(opVals[o], iOPayType) || 'Online Payment',
+        status: oSt,
+        paymentDate: valAt(opVals[o], iOPayDate)
+      };
+      if (oId) onlineById[oId.toUpperCase()] = oObj;
+      var oKey = acctYmKey(oAcc, oYr, oMIdx);
+      if (oKey && !onlineByAcctYm[oKey]) onlineByAcctYm[oKey] = oObj;
+      onlineList.push(oObj);
+    }
+  }
+
+  // 4. RFP_Request (A:Request ID, B:Account_No, C:Year, D:Month, E:Transaction Type, H:Pay Type, I:RFP No, J:RFP Date, K:RFP Amount, L:RFP Cancel, M:RFP Status, N:CV Number, O:CV Date, P:Payment Date)
+  var records = [];
+  var emittedReqIds = {};
+  var emittedAcctYm = {};
+  var rfpSheet = ss.getSheetByName('RFP_Request');
+  if (rfpSheet && rfpSheet.getLastRow() >= 2) {
+    var rfpVals = rfpSheet.getDataRange().getDisplayValues();
+    var rfpH = headerMap(rfpVals[0]);
+    var iRId = colIdx(rfpH, ['requestid', 'reqid'], 0);
+    var iRAcc = colIdx(rfpH, ['accountno', 'accountnumber'], 1);
+    var iRYear = colIdx(rfpH, ['year'], 2);
+    var iRMonth = colIdx(rfpH, ['month'], 3);
+    var iRTx = colIdx(rfpH, ['transactiontype', 'type'], 4);
+    var iRPayType = colIdx(rfpH, ['paytype'], 7);
+    var iRNo = colIdx(rfpH, ['rfpno', 'rfpnumber'], 8);
+    var iRDate = colIdx(rfpH, ['rfpdate'], 9);
+    var iRAmt = colIdx(rfpH, ['rfpamount', 'amount'], 10);
+    var iRCancel = colIdx(rfpH, ['rfpcancel', 'cancel'], 11);
+    var iRStatus = colIdx(rfpH, ['rfpstatus', 'status'], 12);
+    var iRCvNo = colIdx(rfpH, ['cvnumber', 'cvno'], 13);
+    var iRCvDate = colIdx(rfpH, ['cvdate'], 14);
+    var iRPayDate = colIdx(rfpH, ['paymentdate', 'paydate'], 15);
+
+    for (var k = 1; k < rfpVals.length; k++) {
+      var rCancel = valAt(rfpVals[k], iRCancel);
+      var rStatus = valAt(rfpVals[k], iRStatus);
+      if (/cancel|removed/i.test(rCancel) || /^(cancel(led)?|removed)$/i.test(rStatus)) continue;
+
+      var rId = valAt(rfpVals[k], iRId);
+      var rTx = valAt(rfpVals[k], iRTx);
+      if (rTx && !/^bills?$/i.test(rTx) && !/^REQ-/i.test(rId)) continue;
+
+      var rAcc = valAt(rfpVals[k], iRAcc);
+      var rYr = parseInt(valAt(rfpVals[k], iRYear), 10);
+      var rMIdx = parseMonthIndex(valAt(rfpVals[k], iRMonth));
+      if (!rAcc || isNaN(rYr) || rMIdx < 0) continue;
+
+      var rIdKey = rId ? rId.toUpperCase() : '';
+      var rAcctYm = acctYmKey(rAcc, rYr, rMIdx);
+      var soaHit = (rIdKey && soaById[rIdKey]) || (rAcctYm && soaByAcctYm[rAcctYm]) || null;
+      var opHit = (rIdKey && onlineById[rIdKey]) || (rAcctYm && onlineByAcctYm[rAcctYm]) || null;
+      var rfpNo = valAt(rfpVals[k], iRNo);
+      var cvHit = rfpNo ? cvByRfp[rfpNo.toUpperCase()] : null;
+
+      var cvNo = valAt(rfpVals[k], iRCvNo) || (cvHit ? cvHit.cvNo : '');
+      var cvDate = valAt(rfpVals[k], iRCvDate) || (cvHit ? cvHit.cvDate : '');
+      // Online/PRF is PAID immediately when Online_Payment has a Payment Date (even without CV); Regular/Cheque uses RFP Payment Date or CV_OR Receipt Date
+      var payDate = valAt(rfpVals[k], iRPayDate) || (opHit ? opHit.paymentDate : '') || (cvHit ? cvHit.receiptDate : '');
+      var resolvedStatus = payDate
+        ? (rStatus && /paid/i.test(rStatus) ? rStatus : 'PAID')
+        : (cvNo || cvDate)
+        ? 'CHEQUE REL'
+        : (rStatus || (rfpNo ? 'WITH RFP' : 'UNDER REVIEW'));
+
+      records.push([
+        rId,                                                      // 0: requestId
+        rAcc,                                                     // 1: accountNumber
+        rYr,                                                      // 2: year
+        rMIdx,                                                    // 3: monthIndex (0..11)
+        (soaHit ? soaHit.dueDate : '') || (opHit ? opHit.dueDate : ''), // 4: dueDate
+        soaHit ? soaHit.dateFrom : '',                            // 5: dateFrom
+        soaHit ? soaHit.dateTo : '',                              // 6: dateTo
+        valAt(rfpVals[k], iRAmt) || (soaHit ? soaHit.amount : '') || (opHit ? opHit.amount : ''), // 7: amount
+        soaHit ? soaHit.consumption : '',                         // 8: consumption
+        valAt(rfpVals[k], iRPayType) || (opHit ? opHit.payType : ''), // 9: payType
+        rfpNo,                                                    // 10: rfpNumber
+        valAt(rfpVals[k], iRDate),                                // 11: rfpDate
+        cvNo,                                                     // 12: cvReference
+        cvDate,                                                   // 13: cvDate
+        payDate,                                                  // 14: paymentDate
+        resolvedStatus                                            // 15: status
+      ]);
+      if (rIdKey) emittedReqIds[rIdKey] = true;
+      if (rAcctYm) emittedAcctYm[rAcctYm] = true;
+    }
+  }
+
+  // 5. Include Online_Payment bills already paid online that don't have an RFP_Request row yet
+  for (var m = 0; m < onlineList.length; m++) {
+    var op = onlineList[m];
+    if (!op.accountNumber || isNaN(op.year) || op.monthIndex < 0) continue;
+    var opIdKey = op.requestId ? op.requestId.toUpperCase() : '';
+    var opKey = acctYmKey(op.accountNumber, op.year, op.monthIndex);
+    if ((opIdKey && emittedReqIds[opIdKey]) || (opKey && emittedAcctYm[opKey])) continue;
+    // Only emit Online_Payment rows that have a Payment Date or active status (avoid false fulfillment on empty drafts)
+    if (!op.paymentDate && !/paid/i.test(op.status)) continue;
+    var sHit = (opIdKey && soaById[opIdKey]) || (opKey && soaByAcctYm[opKey]) || null;
+    records.push([
+      op.requestId,
+      op.accountNumber,
+      op.year,
+      op.monthIndex,
+      op.dueDate || (sHit ? sHit.dueDate : ''),
+      sHit ? sHit.dateFrom : '',
+      sHit ? sHit.dateTo : '',
+      op.amount || (sHit ? sHit.amount : ''),
+      sHit ? sHit.consumption : '',
+      op.payType || 'Online Payment',
+      '',
+      '',
+      '',
+      '',
+      op.paymentDate,
+      op.paymentDate ? 'PAID' : (op.status || 'PAID')
+    ]);
+  }
+
+  var payload = JSON.stringify({
+    status: 'success',
+    source: 'Utility Bill V2027 Direct',
+    scriptVersion: 'v3.8.0-direct-v2027',
+    count: records.length,
+    records: records
+  });
+
+  try {
+    var chunkCount = Math.ceil(payload.length / CHUNK_SIZE);
+    var toPut = {};
+    toPut[CACHE_PREFIX + 'meta'] = JSON.stringify({ chunks: chunkCount });
+    for (var p = 0; p < chunkCount; p++) {
+      toPut[CACHE_PREFIX + 'c' + p] = payload.slice(p * CHUNK_SIZE, (p + 1) * CHUNK_SIZE);
+    }
+    cache.putAll(toPut, CACHE_TTL_SEC);
+  } catch (cacheWriteErr) {}
+
+  return payload;
+}
+
 function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : '';
+  if (action === 'getIrV2027') {
+    try {
+      var forceRefresh = Boolean(e && e.parameter && (e.parameter.force === '1' || e.parameter.force === 'true'));
+      var feedJson = readV2027DirectFeed(forceRefresh);
+      return ContentService.createTextOutput(feedJson).setMimeType(ContentService.MimeType.JSON);
+    } catch (feedErr) {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'error',
+        message: 'Failed to read Utility Bill V2027: ' + feedErr.toString()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
   var ss = getUserSpreadsheet();
   var userSheet = ss.getSheetByName('UserData') || ss.getSheets()[0];
   var annSheet = ss.getSheetByName('Announcements') || ss.insertSheet('Announcements');
@@ -126,11 +451,12 @@ function doGet(e) {
   ensureAiExtractionHeaders(aiSheet);
   return ContentService.createTextOutput(JSON.stringify({
     status: 'success',
-    scriptVersion: 'v3.7.0-account-status-history',
-    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions & One-Time Bill Payment)',
+    scriptVersion: 'v3.8.0-direct-v2027',
+    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
     oneTimePaymentEnabled: true,
     oneTimeSequentialUploadEnabled: true,
     accountStatusHistoryEnabled: true,
+    directV2027FeedEnabled: true,
     userRows: userSheet ? userSheet.getLastRow() : 0,
     announcementRows: annSheet ? annSheet.getLastRow() : 0,
     accountStatusHistoryRows: ashSheet ? ashSheet.getLastRow() : 0,
