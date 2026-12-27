@@ -9397,14 +9397,17 @@ function ensureOneTimePaymentHeaders(sheet) {
         const currentMap = getExtractedSoaMap();
         const filtered = paymentRequests.filter(r => {
           if (!r.requestId || attemptedOrFailedIds.has(r.requestId)) return false;
-          const st = String(r.status || "").toUpperCase();
+          const st = String(r.status || "PENDING").trim().toUpperCase();
           if (st === "CANCEL" || st === "CANCELLED" || st === "REJECTED" || st === "DUPLICATE" || st === "BLURRED") return false;
+          // Skip requests already processed in Utility Bill V2027 (WITH RFP / CHEQUE REL / PAID) — any read errors are already corrected in the bill processor app
+          if (st === "WITH RFP" || st === "CHEQUE REL" || st === "PAID") return false;
           const fid = extractDriveFileIdFromUrl(r.fileUrl || "");
           if (!fid) return false;
           const existingAi = currentMap[r.requestId] || liveSheetAiMap[r.requestId] || r.extractedBillData || null;
-          if (!existingAi) return true; // Never scanned -> scan once
+          if (!existingAi) return true; // Never scanned -> scan once (PENDING / UNDER REVIEW)
           if (isBillCompletelyReadInStatic(existingAi)) return false; // Completely read -> skip (never read again)
-          // Has partial unreadable or unreadable fields -> retry at most 1 time
+          // Only allow 1-time partial retry for truly unprocessed (PENDING) requests; UNDER REVIEW is already logged in the bill processor app
+          if (st !== "PENDING") return false;
           return !hasUsedPartialRetryInStatic(r.requestId);
         });
         // Sort strictly Newest to Earliest so newly submitted bills are always scanned first
