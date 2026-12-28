@@ -9858,11 +9858,11 @@ function ensureOneTimePaymentHeaders(sheet) {
         "",
         "function ensureBulkSoaHeaders(sheet) {",
         "  var headers = [",
-        "    'Batch ID', 'Split ID', 'Processed At', 'Processed By', 'Source PDF Name', 'Page Range',",
-        "    'Account List Status', 'Routing Decision', 'Account Number / SIN', 'Biller', 'Site',",
-        "    'Bill Month', 'Bill Year', 'Cycle From', 'Cycle To', 'Due Date',",
+        "    'Batch ID', 'Request / Record ID', 'Routing Status', 'Source PDF', 'Pages',",
+        "    'Split File Name', 'Split PDF Link', 'File Owner', 'Account Number / SIN', 'Site',",
+        "    'Biller', 'Bill Month', 'Cycle From', 'Cycle To', 'Due Date', 'Grace Period',",
         "    'Consumption', 'Arrears', 'Current Amount', 'Total Amount', 'Amount Before Due',",
-        "    'Request ID (if 1A)', 'Split PDF Drive Link', 'Split PDF File Owner', 'Duplicate Check / Notes'",
+        "    'AI Legibility', 'Duplicate Check', 'Processed By', 'Processed At'",
         "  ];",
         "  if (sheet.getLastRow() === 0) {",
         "    sheet.appendRow(headers);",
@@ -10062,7 +10062,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         "    records.push([soa.requestId, soa.accountNumber, soa.year, soa.monthIndex, soa.dueDate, soa.dateFrom, soa.dateTo, soa.amount, soa.consumption, 'SOA Logged', '', '', '', '', '', 'UNDER REVIEW']);",
         "    if (soaIdKey) emittedReqIds[soaIdKey] = true; if (soaKey) emittedAcctYm[soaKey] = true;",
         "  }",
-        "  var payload = JSON.stringify({ status: 'success', source: 'Utility Bill V2027 Direct', scriptVersion: 'v3.9.0-batch-soa-intake', count: records.length, records: records });",
+        "  var payload = JSON.stringify({ status: 'success', source: 'Utility Bill V2027 Direct', scriptVersion: 'v3.9.1-batch-soa-intake', count: records.length, records: records });",
         "  try {",
         "    var chunkCount = Math.ceil(payload.length / CHUNK_SIZE); var toPut = {}; toPut[CACHE_PREFIX + 'meta'] = JSON.stringify({ chunks: chunkCount });",
         "    for (var p = 0; p < chunkCount; p++) toPut[CACHE_PREFIX + 'c' + p] = payload.slice(p * CHUNK_SIZE, (p + 1) * CHUNK_SIZE);",
@@ -10092,7 +10092,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  var bulkFolderId = String(PropertiesService.getScriptProperties().getProperty(BULK_UNLISTED_FOLDER_PROP_KEY) || '').trim();",
         "  return ContentService.createTextOutput(JSON.stringify({",
         "    status: 'success',",
-        "    scriptVersion: 'v3.9.0-batch-soa-intake',",
+        "    scriptVersion: 'v3.9.1-batch-soa-intake',",
         "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',",
         "    oneTimePaymentEnabled: true,",
         "    oneTimeSequentialUploadEnabled: true,",
@@ -10498,7 +10498,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         "      return ContentService.createTextOutput(JSON.stringify({",
         "        status: 'success', action: 'setBulkUnlistedFolder',",
         "        folderId: resolvedFolder.getId(), folderName: resolvedFolder.getName(),",
-        "        folderUrl: resolvedFolder.getUrl(), ownerEmail: ownerEmail",
+        "        folderUrl: resolvedFolder.getUrl(), ownerEmail: ownerEmail, fileOwner: ownerEmail",
         "      })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
@@ -10507,70 +10507,82 @@ function ensureOneTimePaymentHeaders(sheet) {
         "      var bulkInitSs = getAiSpreadsheet(data.spreadsheetId);",
         "      var bulkInitSheet = bulkInitSs.getSheetByName(BULK_SOA_SHEET_NAME) || bulkInitSs.insertSheet(BULK_SOA_SHEET_NAME);",
         "      ensureBulkSoaHeaders(bulkInitSheet);",
-        "      var initFolder = resolveBulkUnlistedFolderOnce(data.folderId || '');",
+        "      var initFolder = resolveBulkUnlistedFolderOnce(data.targetFolderId || data.folderId || '');",
         "      return ContentService.createTextOutput(JSON.stringify({",
         "        status: 'success', action: 'initBulkSoaSheet',",
-        "        sheetName: bulkInitSheet.getName(), rowCount: Math.max(0, bulkInitSheet.getLastRow() - 1),",
+        "        sheetName: bulkInitSheet.getName(), rows: bulkInitSheet.getLastRow(), rowCount: Math.max(0, bulkInitSheet.getLastRow() - 1),",
         "        folderId: initFolder.getId(), folderName: initFolder.getName(), folderUrl: initFolder.getUrl()",
         "      })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
         "    // 13. Batch SOA Intake: Upload split PDF for Unlisted / Inactive accounts into dedicated folder",
-        "    if (data.action === 'uploadBulkUnlistedSoa' && data.fileBase64) {",
-        "      var targetBulkFolder = resolveBulkUnlistedFolderOnce(data.folderId || '');",
-        "      var rawB64 = String(data.fileBase64 || '');",
-        "      var cleanB64 = rawB64.indexOf(',') !== -1 ? rawB64.split(',')[1] : rawB64;",
+        "    if (data.action === 'uploadBulkUnlistedSoa') {",
+        "      var bFileObj = data.file || {};",
+        "      var rawB64 = String(bFileObj.base64 || data.fileBase64 || data.base64 || '');",
+        "      if (!rawB64) throw new Error('Empty PDF payload.');",
+        "      var targetBulkFolder = resolveBulkUnlistedFolderOnce(data.targetFolderId || data.folderId || '');",
+        "      var cleanB64 = (rawB64.indexOf(',') !== -1 ? rawB64.split(',')[1] : rawB64).replace(/\\\\s+/g, '');",
         "      var pdfBytes = Utilities.base64Decode(cleanB64);",
-        "      var safeName = String(data.fileName || ('UNLISTED_SOA_' + Date.now() + '.pdf')).replace(/[\\\\/:*?\"<>|]+/g, '_');",
-        "      var pdfBlob = Utilities.newBlob(pdfBytes, data.mimeType || 'application/pdf', safeName);",
+        "      var safeName = String(bFileObj.name || data.fileName || data.splitFileName || ('UNLISTED_SOA_' + Date.now() + '.pdf')).replace(/[\\\\/:*?\"<>|]+/g, '_');",
+        "      var pdfBlob = Utilities.newBlob(pdfBytes, bFileObj.type || data.mimeType || 'application/pdf', safeName);",
         "      var uploadedFile = targetBulkFolder.createFile(pdfBlob);",
         "      try { uploadedFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (shareErr) {}",
         "      var fileOwnerEmail = '';",
         "      try { fileOwnerEmail = uploadedFile.getOwner() ? uploadedFile.getOwner().getEmail() : Session.getEffectiveUser().getEmail(); } catch (ownerErr) {}",
+        "      var finalOwner = fileOwnerEmail || 'Script #2 Owner';",
         "      return ContentService.createTextOutput(JSON.stringify({",
         "        status: 'success', action: 'uploadBulkUnlistedSoa',",
         "        fileId: uploadedFile.getId(), fileName: uploadedFile.getName(),",
-        "        fileUrl: uploadedFile.getUrl(), folderId: targetBulkFolder.getId(),",
+        "        fileUrl: 'https://drive.google.com/file/d/' + uploadedFile.getId() + '/view', folderId: targetBulkFolder.getId(),",
         "        folderName: targetBulkFolder.getName(), folderUrl: targetBulkFolder.getUrl(),",
-        "        fileOwner: fileOwnerEmail || 'Script #2 Owner'",
+        "        ownerEmail: finalOwner, fileOwner: finalOwner",
         "      })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
-        "    // 14. Batch SOA Intake: Append or upsert row in Bulk_SOA_Extractions (keyed by Split ID)",
-        "    if (data.action === 'saveBulkSoaExtraction' && data.splitId) {",
+        "    // 14. Batch SOA Intake: Append or upsert 25-col row in Bulk_SOA_Extractions (keyed by Batch ID + Request ID)",
+        "    if (data.action === 'saveBulkSoaExtraction') {",
         "      var bulkSs = getAiSpreadsheet(data.spreadsheetId);",
-        "      var bulkSheet = bulkSs.getSheetByName(BULK_SOA_SHEET_NAME) || bulkSs.insertSheet(BULK_SOA_SHEET_NAME);",
+        "      var bulkSheet = bulkSs.getSheetByName(String(data.targetSheetName || BULK_SOA_SHEET_NAME)) || bulkSs.insertSheet(String(data.targetSheetName || BULK_SOA_SHEET_NAME));",
         "      ensureBulkSoaHeaders(bulkSheet);",
+        "      var bBatchId = String(data.batchId || '').trim();",
+        "      var bReqId = String(data.requestId || data.splitId || '').trim();",
+        "      var bRouting = String(data.routingStatus || data.routingDecision || data.accountListStatus || 'UNLISTED_ACCOUNT').trim();",
         "      var safeAccNo = String(data.accountNumber || '').replace(/^'+/, '').trim();",
-        "      var accCell = safeAccNo ? (\"'\" + safeAccNo) : '';",
+        "      var bBillMonth = String(data.billMonth || '').trim();",
+        "      var bDueDate = String(data.dueDate || 'UNREADABLE').trim();",
+        "      var bSplitName = String(data.splitFileName || data.fileName || '').trim();",
+        "      if (!bSplitName) bSplitName = (bBillMonth || 'SOA') + '_' + (safeAccNo || 'UNLISTED').replace(/[^a-zA-Z0-9_-]+/g, '') + '_' + bDueDate.replace(/[^a-zA-Z0-9_-]+/g, '') + '.pdf';",
+        "      var bLink = String(data.splitPdfLink || data.splitPdfDriveLink || data.fileUrl || '').trim();",
+        "      var bLinkCell = /^https?:\\/\\//i.test(bLink) ? ('=HYPERLINK(\"' + bLink + '\", \"' + bLink + '\")') : bLink;",
+        "      var bOwner = String(data.fileOwner || data.splitPdfFileOwner || data.ownerEmail || '').trim();",
+        "      if (!bOwner && bLink) bOwner = /FILED_TO_RBP|ROUTE_1A/i.test(bRouting) ? 'RBP Drive Owner (Script #1)' : 'Script #2 Owner';",
         "      var rowValues = [",
-        "        String(data.batchId || ''), String(data.splitId || ''), String(data.processedAt || new Date().toISOString()),",
-        "        String(data.processedBy || ''), String(data.sourcePdfName || ''), String(data.pageRange || ''),",
-        "        String(data.accountListStatus || ''), String(data.routingDecision || ''), accCell,",
-        "        String(data.biller || ''), String(data.site || ''), String(data.billMonth || ''), String(data.billYear || ''),",
-        "        String(data.cycleFrom || ''), String(data.cycleTo || ''), String(data.dueDate || ''),",
-        "        String(data.consumption || ''), String(data.arrears || ''), String(data.currentAmount || ''),",
-        "        String(data.totalAmount || ''), String(data.amountBeforeDue || ''), String(data.requestId || ''),",
-        "        String(data.splitPdfDriveLink || ''), String(data.splitPdfFileOwner || ''), String(data.notes || '')",
+        "        bBatchId, bReqId, bRouting, String(data.sourcePdfName || '').trim(), String(data.pageRange || '').trim(),",
+        "        bSplitName, bLinkCell, bOwner, safeAccNo, String(data.site || '').trim(),",
+        "        String(data.biller || 'Meralco').trim(), bBillMonth, String(data.cycleFrom || 'UNREADABLE').trim(),",
+        "        String(data.cycleTo || 'UNREADABLE').trim(), bDueDate, String(data.gracePeriod || 'NOT ON BILL').trim(),",
+        "        String(data.consumption || 'UNREADABLE').trim(), String(data.arrears || 'NOT ON BILL').trim(),",
+        "        String(data.currentAmount || 'UNREADABLE').trim(), String(data.totalAmount || 'UNREADABLE').trim(),",
+        "        String(data.amountBeforeDue || 'NOT ON BILL').trim(), String(data.aiLegibility || 'READABLE').trim(),",
+        "        String(data.duplicateCheck || data.notes || 'OK').trim(), String(data.processedBy || '').trim(),",
+        "        String(data.processedAt || new Date().toISOString()).trim()",
         "      ];",
-        "      var targetSplitId = String(data.splitId).trim().toLowerCase();",
-        "      var lastR = bulkSheet.getLastRow();",
         "      var existingRow = -1;",
-        "      if (lastR >= 2) {",
-        "        var splitIdCol = bulkSheet.getRange(2, 2, lastR - 1, 1).getValues();",
-        "        for (var bi = 0; bi < splitIdCol.length; bi++) {",
-        "          if (String(splitIdCol[bi][0] || '').trim().toLowerCase() === targetSplitId) { existingRow = bi + 2; break; }",
-        "        }",
+        "      var allVals = bulkSheet.getDataRange().getValues();",
+        "      for (var bi = 1; bi < allVals.length; bi++) {",
+        "        var rBatch = String(allVals[bi][0] || '').trim();",
+        "        var rIdVal = String(allVals[bi][1] || '').trim();",
+        "        if (bReqId && rIdVal === bReqId && (!bBatchId || rBatch === bBatchId)) { existingRow = bi + 1; break; }",
         "      }",
         "      if (existingRow > 0) {",
         "        bulkSheet.getRange(existingRow, 1, 1, rowValues.length).setValues([rowValues]);",
-        "        bulkSheet.getRange(existingRow, 9).setNumberFormat('@');",
         "      } else {",
         "        bulkSheet.appendRow(rowValues);",
-        "        bulkSheet.getRange(bulkSheet.getLastRow(), 9).setNumberFormat('@');",
+        "        existingRow = bulkSheet.getLastRow();",
         "      }",
+        "      try { bulkSheet.getRange(existingRow, 9).setNumberFormat('@').setValue(safeAccNo); } catch (fmtErr) {}",
         "      SpreadsheetApp.flush();",
-        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: 'saveBulkSoaExtraction', splitId: data.splitId, row: existingRow > 0 ? existingRow : bulkSheet.getLastRow() })).setMimeType(ContentService.MimeType.JSON);",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: 'saveBulkSoaExtraction', requestId: bReqId, splitFileName: bSplitName, splitPdfLink: bLink, fileOwner: bOwner, row: existingRow })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
         "    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Unknown action: ' + String(data.action || '(none)') })).setMimeType(ContentService.MimeType.JSON);",
@@ -11394,31 +11406,41 @@ function ensureOneTimePaymentHeaders(sheet) {
         return true;
       };
 
-      // Meralco Service ID Number (SIN - typically 12 digits)
+      // Helper to normalize OCR digit strings inside explicit Meralco SIN/CAN label windows (e.g. O->0, I/l->1, spaces/hyphens)
+      const normalizeMeralcoDigits = (rawStr) => {
+        const cleaned = String(rawStr || "").replace(/[Oo]/g, "0").replace(/[Iil|]/g, "1").replace(/[\s-]+/g, "").trim();
+        return /^\d{9,14}$/.test(cleaned) ? cleaned : "";
+      };
+
+      // Meralco Service ID Number (SIN - typically 12 digits, including multi-line table layouts & "Service Identification Number")
       const sinPatterns = [
-        /Service\s*ID\s*(?:Number|No\.?)?\s*(?:\(SIN\))?[\s:|#-]*([0-9][0-9\s-]{8,16}[0-9])/gi,
-        /\bSIN\b[\s:|#-]*([0-9][0-9\s-]{8,16}[0-9])/gi
+        /Service\s*ID(?:entification)?\s*(?:Number|No\.?|#)?\s*(?:\(SIN\))?[\s:|#-]*([0-9OoIil|][0-9OoIil|\s-]{9,18}[0-9OoIil|])/gi,
+        /\bSIN\b[\s:|#-]*([0-9OoIil|][0-9OoIil|\s-]{9,18}[0-9OoIil|])/gi,
+        /Service\s*ID(?:entification)?\s*(?:Number|No\.?)?[\s\S]{0,110}?(?<!\d)(\d{4}[\s-]?\d{4}[\s-]?\d{4}|\d{11,12})(?!\d)/gi
       ];
       for (const rx of sinPatterns) {
         let m;
         while ((m = rx.exec(textWithoutTinAndPhones)) !== null) {
-          const v = m[1].replace(/\s+/g, "").trim();
-          if (pushAccountRef(v) && meralcoSin === "NOT ON BILL" && v.replace(/\D/g, "").length >= 10) {
+          const v = normalizeMeralcoDigits(m[1]) || m[1].replace(/\s+/g, "").trim();
+          const digitsLen = v.replace(/\D/g, "").length;
+          if (digitsLen >= 10 && digitsLen <= 13 && pushAccountRef(v) && meralcoSin === "NOT ON BILL") {
             meralcoSin = v;
           }
         }
       }
 
-      // Meralco Customer Account Number (CAN - typically 10 digits)
+      // Meralco Customer Account Number (CAN - typically 10 digits, including multi-line box/table layouts & payment stub)
       const canPatterns = [
-        /Customer\s*Account\s*(?:Number|No\.?)?\s*(?:\(CAN\))?[\s:|#-]*([0-9][0-9\s-]{7,16}[0-9])/gi,
-        /\bCAN\b[\s:|#-]*([0-9][0-9\s-]{7,16}[0-9])/gi
+        /Customer\s*Account\s*(?:Number|No\.?|#)?\s*(?:\(CAN\))?[\s:|#-]*([0-9OoIil|][0-9OoIil|\s-]{7,16}[0-9OoIil|])/gi,
+        /\bCAN\b[\s:|#-]*([0-9OoIil|][0-9OoIil|\s-]{7,16}[0-9OoIil|])/gi,
+        /Customer\s*Account\s*(?:Number|No\.?)?(?:\s*\(CAN\))?[\s\S]{0,120}?(?<!\d)(\d{4}[\s-]?\d{3}[\s-]?\d{3}|\d{5}[\s-]?\d{5}|\d{10})(?!\d)/gi
       ];
       for (const rx of canPatterns) {
         let m;
         while ((m = rx.exec(textWithoutTinAndPhones)) !== null) {
-          const v = m[1].replace(/\s+/g, "").trim();
-          if (pushAccountRef(v) && meralcoCan === "NOT ON BILL" && v.replace(/\D/g, "").length >= 8) {
+          const v = normalizeMeralcoDigits(m[1]) || m[1].replace(/\s+/g, "").trim();
+          const digitsLen = v.replace(/\D/g, "").length;
+          if (digitsLen >= 8 && digitsLen <= 12 && pushAccountRef(v) && meralcoCan === "NOT ON BILL") {
             meralcoCan = v;
           }
         }
@@ -11438,12 +11460,18 @@ function ensureOneTimePaymentHeaders(sheet) {
         }
       }
 
-      // Standalone 10-12 digit Meralco SIN/CAN patterns (excluding 09xx PH mobile numbers & TINs)
-      const standalone10to12 = textWithoutTinAndPhones.match(/\b\d{10,12}\b/g) || [];
-      for (const numStr of standalone10to12) {
-        if (!/^0+$/.test(numStr) && !/^20\d{6,}$/.test(numStr) && !/^09\d{9}$/.test(numStr)) {
-          if (pushAccountRef(numStr) && numStr.length === 12 && meralcoSin === "NOT ON BILL" && /MERALCO|MANILA\s*ELECTRIC/i.test(combined + " " + (hints.billerHint || hints.biller || ""))) {
-            meralcoSin = numStr;
+      // Standalone 10-12 digit Meralco SIN (12 digits) & CAN (10 digits) patterns (also spaced/hyphenated 4-4-4 or 5-5; excludes 09xx mobile & TINs)
+      const isMeralcoText = /MERALCO|MANILA\s*ELECTRIC|SERVICE\s*ID|CUSTOMER\s*ACCOUNT/i.test(combined + " " + (hints.billerHint || hints.biller || ""));
+      const standaloneRaw = textWithoutTinAndPhones.match(/(?<!\d)(?:\d{10,12}|\d{4}[\s-]\d{4}[\s-]\d{4}|\d{5}[\s-]\d{5})(?!\d)/g) || [];
+      for (const rawNum of standaloneRaw) {
+        const numStr = rawNum.replace(/[\s-]+/g, "");
+        if (!/^0+$/.test(numStr) && !/^20\d{6,}$/.test(numStr) && !/^09\d{9}$/.test(numStr) && !/^639\d{9}$/.test(numStr)) {
+          if (pushAccountRef(numStr) && isMeralcoText) {
+            if (numStr.length === 12 && meralcoSin === "NOT ON BILL") {
+              meralcoSin = numStr;
+            } else if (numStr.length === 10 && meralcoCan === "NOT ON BILL") {
+              meralcoCan = numStr;
+            }
           }
         }
       }
@@ -22657,7 +22685,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         const res = await fetch(USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "setBulkUnlistedFolder", folderId })
+          body: JSON.stringify({ action: "setBulkUnlistedFolder", targetFolderId: folderId, folderId })
         });
         const data = await res.json();
         if (data.status === "success" && data.folderId) {
@@ -22670,10 +22698,10 @@ function ensureOneTimePaymentHeaders(sheet) {
           if (link) { link.href = bsiState.unlistedFolderUrl; link.classList.remove("hidden"); }
           bsiShowFolderMsg(`Ready: "${data.folderName}" (${data.folderId})${data.ownerEmail ? " • Owner: " + data.ownerEmail : ""}`, false);
         } else {
-          bsiShowFolderMsg(data.message || "Deploy Unified Code.gs v3.9.0-batch-soa-intake first.", true);
+          bsiShowFolderMsg(data.message || "Deploy Unified Code.gs v3.9.1-batch-soa-intake first.", true);
         }
       } catch (err) {
-        bsiShowFolderMsg("Could not reach Script #2. Ensure Code.gs v3.9.0-batch-soa-intake is deployed.", true);
+        bsiShowFolderMsg("Could not reach Script #2. Ensure Code.gs v3.9.1-batch-soa-intake is deployed.", true);
       }
     }
 
@@ -22683,7 +22711,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         const res = await fetch(USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "initBulkSoaSheet", spreadsheetId: getDedicatedAiSpreadsheetId(), folderId: bsiState.unlistedFolderId })
+          body: JSON.stringify({ action: "initBulkSoaSheet", spreadsheetId: getDedicatedAiSpreadsheetId(), targetFolderId: bsiState.unlistedFolderId, folderId: bsiState.unlistedFolderId })
         });
         const data = await res.json();
         if (data.status === "success") {
@@ -22694,12 +22722,13 @@ function ensureOneTimePaymentHeaders(sheet) {
             const link = document.getElementById("bsiUnlistedFolderLink");
             if (link) { link.href = bsiState.unlistedFolderUrl; link.classList.remove("hidden"); }
           }
-          bsiShowFolderMsg(`Verified "${data.sheetName}" (${data.rowCount || 0} rows) & folder "${data.folderName}".`, false);
+          const rowsCount = data.rowCount !== undefined ? data.rowCount : Math.max(0, Number(data.rows || 1) - 1);
+          bsiShowFolderMsg(`Verified "${data.sheetName}" (${rowsCount} rows)${data.folderName ? ' & folder "' + data.folderName + '"' : ''}.`, false);
         } else {
-          bsiShowFolderMsg(data.message || "Failed to initialize Bulk_SOA_Extractions. Deploy Code.gs v3.9.0.", true);
+          bsiShowFolderMsg(data.message || "Failed to initialize Bulk_SOA_Extractions. Deploy Code.gs v3.9.1.", true);
         }
       } catch (err) {
-        bsiShowFolderMsg("Failed to contact Script #2. Ensure Code.gs v3.9.0-batch-soa-intake is deployed.", true);
+        bsiShowFolderMsg("Failed to contact Script #2. Ensure Code.gs v3.9.1-batch-soa-intake is deployed.", true);
       }
     }
 
@@ -22755,13 +22784,21 @@ function ensureOneTimePaymentHeaders(sheet) {
     }
 
     function bsiRecomputeChunk(chunk, preserveSelection) {
-      const accKey = bsiNormalizeAcctKey(chunk.accountNumber);
-      const matchedBiller = accKey ? (billers || []).find(b => bsiNormalizeAcctKey(b.accountNumber) === accKey) : null;
+      const candidateKeys = [
+        bsiNormalizeAcctKey(chunk.accountNumber),
+        bsiNormalizeAcctKey(chunk.secondaryAccountRef),
+        bsiNormalizeAcctKey(chunk.meralcoSin),
+        bsiNormalizeAcctKey(chunk.meralcoCan)
+      ].filter(Boolean);
+      const matchedBiller = candidateKeys.length > 0
+        ? (billers || []).find(b => candidateKeys.includes(bsiNormalizeAcctKey(b.accountNumber)))
+        : null;
       if (matchedBiller) {
         const inactive = typeof isAccountInactive === "function" ? isAccountInactive(matchedBiller) : String(matchedBiller.accountStatus || "").toLowerCase() === "inactive";
         chunk.matchedBiller = matchedBiller;
+        chunk.accountNumber = String(matchedBiller.accountNumber || chunk.accountNumber || "").split("_")[0].trim();
         chunk.site = matchedBiller.site || chunk.site || "";
-        chunk.biller = matchedBiller.biller || chunk.biller || bsiState.defaults.billerHint;
+        chunk.biller = matchedBiller.biller || matchedBiller.billerName || chunk.biller || bsiState.defaults.billerHint;
         chunk.accountListStatus = inactive ? "LISTED_INACTIVE" : "LISTED_ACTIVE";
         chunk.routingDecision = inactive ? "UNLISTED_OWN_FOLDER_ONLY" : "ROUTE_1A_REGULAR_RBP";
       } else {
@@ -22821,19 +22858,28 @@ function ensureOneTimePaymentHeaders(sheet) {
 
         const renderedPages = [];
         for (let p = 1; p <= total; p++) {
-          setProgress(`Rendering page ${p} of ${total}...`, 5 + (p / Math.max(1, total)) * 35);
+          setProgress(`Rendering page ${p} of ${total} (high clarity)...`, 5 + (p / Math.max(1, total)) * 35);
           const page = await doc.getPage(p);
-          const vp = page.getViewport({ scale: 1.05 });
+          const baseVp = page.getViewport({ scale: 1 });
+          const maxEdge = Math.max(baseVp.width, baseVp.height) || 1;
+          // Crisp 1600px render so 8pt Meralco SIN (12-digit) & CAN (10-digit) read clearly on scanned PDFs
+          const targetScale = Math.min(2.3, Math.max(1.35, 1600 / maxEdge));
+          const vp = page.getViewport({ scale: targetScale });
           const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
-          const scanDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          canvas.width = Math.max(1, Math.round(vp.width));
+          canvas.height = Math.max(1, Math.round(vp.height));
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          }
+          const scanDataUrl = canvas.toDataURL("image/jpeg", 0.85);
           // Smaller thumbnail for UI cards
           const thumbCanvas = document.createElement("canvas");
-          const scaleThumb = Math.min(1, 220 / Math.max(1, vp.width));
-          thumbCanvas.width = Math.max(1, Math.round(vp.width * scaleThumb));
-          thumbCanvas.height = Math.max(1, Math.round(vp.height * scaleThumb));
+          const scaleThumb = Math.min(1, 220 / Math.max(1, canvas.width));
+          thumbCanvas.width = Math.max(1, Math.round(canvas.width * scaleThumb));
+          thumbCanvas.height = Math.max(1, Math.round(canvas.height * scaleThumb));
           thumbCanvas.getContext("2d").drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
           const thumbDataUrl = thumbCanvas.toDataURL("image/jpeg", 0.65);
 
@@ -22852,6 +22898,9 @@ function ensureOneTimePaymentHeaders(sheet) {
             textLayer,
             isNewStatement: p === 1,
             accountNumber: "",
+            secondaryAccountRef: "",
+            meralcoSin: "",
+            meralcoCan: "",
             dueDate: "",
             cycleFrom: "",
             cycleTo: "",
@@ -22861,11 +22910,11 @@ function ensureOneTimePaymentHeaders(sheet) {
           thumbCanvas.width = 0; thumbCanvas.height = 0;
         }
 
-        // Try Gemini Preview boundary endpoint first when available; fallback cleanly to browser Tesseract.js on Static HTML
+        // Try Gemini Preview boundary endpoint first when available; fallback cleanly to high-res browser Tesseract.js on Static HTML
         let usedGeminiBoundary = false;
         if (location.protocol !== "file:" && !/github\.io|netlify\.app|vercel\.app|googleusercontent\.com/i.test(location.hostname)) {
           try {
-            const batchSize = 10;
+            const batchSize = 6;
             for (let i = 0; i < renderedPages.length; i += batchSize) {
               const slice = renderedPages.slice(i, i + batchSize);
               setProgress(`AI Vision scanning boundaries (pages ${slice[0].pageNumber}–${slice[slice.length - 1].pageNumber} of ${total})...`, 40 + ((i + slice.length) / Math.max(1, total)) * 55);
@@ -22874,7 +22923,12 @@ function ensureOneTimePaymentHeaders(sheet) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   billerHint: bsiState.defaults.billerHint,
-                  pages: slice.map(pg => ({ pageNumber: pg.pageNumber, imageBase64: pg.scanDataUrl, mimeType: "image/jpeg" }))
+                  pages: slice.map(pg => ({
+                    pageNumber: pg.pageNumber,
+                    base64: pg.scanDataUrl,
+                    imageBase64: pg.scanDataUrl,
+                    mimeType: "image/jpeg"
+                  }))
                 })
               });
               if (!resp.ok) throw new Error("Boundary endpoint unavailable");
@@ -22884,9 +22938,16 @@ function ensureOneTimePaymentHeaders(sheet) {
               data.pages.forEach(item => {
                 const target = renderedPages.find(pg => pg.pageNumber === item.pageNumber);
                 if (!target) return;
-                target.isNewStatement = Boolean(item.isNewStatement);
-                target.accountNumber = String(item.accountNumber || "").trim();
-                target.dueDate = bsiNormalizeIsoDate(item.dueDate) || "";
+                target.isNewStatement = Boolean(item.isFirstPageOfSoa ?? item.isNewStatement);
+                const detSin = String(item.meralcoSin || "").trim();
+                const detCan = String(item.meralcoCan || "").trim();
+                const detPrimary = String(item.accountNumberOrSin || item.accountNumber || detSin || detCan || "").trim();
+                const detSecondary = String(item.secondaryAccountRef || (detCan && detCan !== detPrimary ? detCan : (detSin && detSin !== detPrimary ? detSin : "")) || "").trim();
+                target.meralcoSin = detSin;
+                target.meralcoCan = detCan;
+                target.accountNumber = detPrimary;
+                target.secondaryAccountRef = detSecondary;
+                target.dueDate = bsiNormalizeIsoDate(item.dueDateIso || item.dueDate) || "";
                 target.cycleFrom = bsiNormalizeIsoDate(item.cycleFrom) || "";
                 target.cycleTo = bsiNormalizeIsoDate(item.cycleTo) || "";
                 if (item.biller) target.biller = String(item.biller).trim();
@@ -22900,34 +22961,50 @@ function ensureOneTimePaymentHeaders(sheet) {
         if (!usedGeminiBoundary) {
           for (let i = 0; i < renderedPages.length; i++) {
             const pg = renderedPages[i];
-            setProgress(`Browser OCR scanning page ${pg.pageNumber} of ${total} for Account, Due Date & Cycle...`, 40 + ((i + 1) / Math.max(1, total)) * 55);
+            setProgress(`Browser OCR scanning page ${pg.pageNumber} of ${total} for SIN/CAN, Due Date & Cycle...`, 40 + ((i + 1) / Math.max(1, total)) * 55);
             let txt = pg.textLayer || "";
             if (txt.length < 40 && window.Tesseract) {
-              // Crop top 55% of scanned page for faster header OCR
               const img = new Image();
               await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = pg.scanDataUrl; });
-              const c = document.createElement("canvas");
-              c.width = img.width;
-              c.height = Math.max(100, Math.round(img.height * 0.58));
-              c.getContext("2d").drawImage(img, 0, 0, img.width, c.height, 0, 0, c.width, c.height);
-              try {
-                const ocrRes = typeof recognizeCanvasWithWorker === "function"
-                  ? await recognizeCanvasWithWorker(c)
-                  : await window.Tesseract.recognize(c, "eng");
-                txt = (ocrRes && ocrRes.data && ocrRes.data.text) ? ocrRes.data.text : "";
-              } finally {
-                c.width = 0; c.height = 0;
-              }
+              const runZoneOcr = async (yStartRatio, heightRatio) => {
+                const zc = document.createElement("canvas");
+                const sy = Math.round(img.height * yStartRatio);
+                const sh = Math.max(100, Math.min(img.height - sy, Math.round(img.height * heightRatio)));
+                zc.width = img.width;
+                zc.height = sh;
+                zc.getContext("2d").drawImage(img, 0, sy, img.width, sh, 0, 0, zc.width, zc.height);
+                const pre = typeof preprocessCanvasForOcr === "function" ? preprocessCanvasForOcr(zc) : zc;
+                try {
+                  const ocrRes = await window.Tesseract.recognize(pre, "eng");
+                  return (ocrRes && ocrRes.data && ocrRes.data.text) ? ocrRes.data.text : "";
+                } finally {
+                  if (pre !== zc) { pre.width = 0; pre.height = 0; }
+                  zc.width = 0; zc.height = 0;
+                }
+              };
+              // Scan Top 62% (CAN box, SIN Service Info, Billing Cycle, Due Date) AND Bottom 32% (Meralco Payment Stub with CAN & SIN)
+              const topTxt = await runZoneOcr(0, 0.62);
+              const stubTxt = await runZoneOcr(0.68, 0.32);
+              txt = `${topTxt}\n${stubTxt}`.trim();
             }
             const parsed = typeof parsePhilippineUtilityBillText === "function"
               ? parsePhilippineUtilityBillText(txt, [], { biller: bsiState.defaults.billerHint })
               : {};
-            const hasPage1 = /\bpage\s*1\s*(of|\/)\s*[1-9]/i.test(txt) || /\bservice\s*id\s*number|\bcustomer\s*account\s*number|\bamount\s*due|\btotal\s*amount\s*due/i.test(txt);
+            const cleanParsedVal = (v) => {
+              const s = String(v || "").trim();
+              return (!s || /^(?:unreadable|not on bill|n\/a|none|-)$/i.test(s)) ? "" : s;
+            };
+            const sinVal = cleanParsedVal(parsed.meralcoSin);
+            const canVal = cleanParsedVal(parsed.meralcoCan);
+            const primVal = cleanParsedVal(parsed.primaryAccountNumber) || sinVal || canVal || cleanParsedVal(parsed.extractedAccountNumber);
+            const secVal = (canVal && canVal !== primVal) ? canVal : ((sinVal && sinVal !== primVal) ? sinVal : "");
+            const hasPage1 = /\bpage\s*1\s*(of|\/)\s*[1-9]/i.test(txt) || /\bservice\s*id\s*(?:number|no)|customer\s*account\s*(?:number|no)|\bamount\s*due|\btotal\s*amount\s*due/i.test(txt);
             const hasPageCont = /\bpage\s*[2-9]\s*(of|\/)\s*[2-9]/i.test(txt) && !/\bpage\s*1\b/i.test(txt);
-            const acct = String(parsed.primaryAccountNumber || parsed.meralcoSin || parsed.extractedAccountNumber || parsed.meralcoCan || "").trim();
-            const due = bsiNormalizeIsoDate(parsed.dueDateIso || parsed.dueDate || "");
-            pg.accountNumber = acct;
-            pg.dueDate = due;
+            pg.meralcoSin = sinVal;
+            pg.meralcoCan = canVal;
+            pg.accountNumber = primVal;
+            pg.secondaryAccountRef = secVal;
+            pg.dueDate = bsiNormalizeIsoDate(parsed.dueDateIso || parsed.dueDate || "");
             pg.cycleFrom = bsiNormalizeIsoDate(parsed.cycleFrom || "");
             pg.cycleTo = bsiNormalizeIsoDate(parsed.cycleTo || "");
             pg.isNewStatement = pg.pageNumber === 1 || (hasPage1 && !hasPageCont);
@@ -22962,6 +23039,9 @@ function ensureOneTimePaymentHeaders(sheet) {
           splitId: `${bsiState.batchId}-${String(idx).padStart(3, "0")}`,
           pageNumbers: [pg.pageNumber],
           accountNumber: pg.accountNumber || "",
+          secondaryAccountRef: pg.secondaryAccountRef || "",
+          meralcoSin: pg.meralcoSin || "",
+          meralcoCan: pg.meralcoCan || "",
           dueDate: dueIso,
           cycleFrom: pg.cycleFrom || "",
           cycleTo: pg.cycleTo || "",
@@ -22989,12 +23069,13 @@ function ensureOneTimePaymentHeaders(sheet) {
           chunks.push(current);
           return;
         }
-        const curKey = bsiNormalizeAcctKey(current.accountNumber);
-        const pgKey = bsiNormalizeAcctKey(pg.accountNumber);
+        const curKeys = [bsiNormalizeAcctKey(current.accountNumber), bsiNormalizeAcctKey(current.secondaryAccountRef)].filter(Boolean);
+        const pgKeys = [bsiNormalizeAcctKey(pg.accountNumber), bsiNormalizeAcctKey(pg.secondaryAccountRef)].filter(Boolean);
+        const sameAcct = curKeys.length > 0 && pgKeys.length > 0 && pgKeys.some(k => curKeys.includes(k));
         const curDue = bsiNormalizeIsoDate(current.dueDate);
         const pgDue = bsiNormalizeIsoDate(pg.dueDate);
-        const acctChanged = Boolean(pgKey && curKey && pgKey !== curKey);
-        const dueChanged = Boolean(pgDue && curDue && pgDue !== curDue && (!pgKey || pgKey === curKey));
+        const acctChanged = Boolean(pgKeys.length > 0 && curKeys.length > 0 && !sameAcct);
+        const dueChanged = Boolean(pgDue && curDue && pgDue !== curDue && (!pgKeys.length || sameAcct));
         const shouldSplit = acctChanged || dueChanged || (pg.isNewStatement && current.pageNumbers.length >= 2);
         if (shouldSplit) {
           current = makeChunk(pg, chunks.length + 1);
@@ -23002,6 +23083,9 @@ function ensureOneTimePaymentHeaders(sheet) {
         } else {
           current.pageNumbers.push(pg.pageNumber);
           if (!current.accountNumber && pg.accountNumber) current.accountNumber = pg.accountNumber;
+          if (!current.secondaryAccountRef && pg.secondaryAccountRef) current.secondaryAccountRef = pg.secondaryAccountRef;
+          if (!current.meralcoSin && pg.meralcoSin) current.meralcoSin = pg.meralcoSin;
+          if (!current.meralcoCan && pg.meralcoCan) current.meralcoCan = pg.meralcoCan;
           if (!current.dueDate && pg.dueDate) current.dueDate = bsiNormalizeIsoDate(pg.dueDate);
           if (!current.cycleFrom && pg.cycleFrom) current.cycleFrom = pg.cycleFrom;
           if (!current.cycleTo && pg.cycleTo) current.cycleTo = pg.cycleTo;
@@ -23370,18 +23454,37 @@ function ensureOneTimePaymentHeaders(sheet) {
 
             if (ext) {
               c.extracted = ext;
-              const extAcc = String(ext.primaryAccountNumber || ext.meralcoSin || ext.extractedAccountNumber || ext.meralcoCan || "").trim();
-              if (!c.accountNumber && extAcc && !/unreadable|not on bill/i.test(extAcc)) c.accountNumber = extAcc;
+              const cleanExtId = (v) => {
+                const s = String(v || "").trim();
+                return (!s || /^(?:unreadable|not on bill|n\/a|none|-)$/i.test(s)) ? "" : s;
+              };
+              const extSin = cleanExtId(ext.meralcoSin);
+              const extCan = cleanExtId(ext.meralcoCan);
+              const extFirstRef = Array.isArray(ext.extractedAccountReferences)
+                ? (ext.extractedAccountReferences.map(cleanExtId).find(Boolean) || "")
+                : "";
+              const extAcc = extSin || cleanExtId(ext.primaryAccountNumber) || extCan || cleanExtId(ext.extractedAccountNumber) || extFirstRef;
+              if (extSin) c.meralcoSin = extSin;
+              if (extCan) c.meralcoCan = extCan;
+              if (!c.accountNumber && extAcc) c.accountNumber = extAcc;
+              if (!c.secondaryAccountRef) {
+                if (extCan && extCan !== c.accountNumber) c.secondaryAccountRef = extCan;
+                else if (extSin && extSin !== c.accountNumber) c.secondaryAccountRef = extSin;
+              }
               if (!c.dueDate && (ext.dueDateIso || ext.dueDate)) c.dueDate = bsiNormalizeIsoDate(ext.dueDateIso || ext.dueDate);
               if (!c.cycleFrom && ext.cycleFrom) c.cycleFrom = bsiNormalizeIsoDate(ext.cycleFrom);
               if (!c.cycleTo && ext.cycleTo) c.cycleTo = bsiNormalizeIsoDate(ext.cycleTo);
               bsiRecomputeChunk(c, true);
             }
 
+            // Recompute final split file name after AI enrichment (never empty)
+            const finalSplitFileName = bsiBuildSplitFileName(c) || splitFileName || `${c.billMonth || "SOA"}_${(c.accountNumber || "UNLISTED").replace(/[^a-zA-Z0-9_-]+/g, "")}_${c.dueDate || "NODUE"}.pdf`;
+
             // Step 2: Two-Script Routing (NEVER touch Script #1 for Unlisted or Inactive accounts)
             let driveUrl = "";
             let reqId = "";
             let fileOwner = "";
+            let routingStatusLabel = c.accountListStatus === "LISTED_INACTIVE" ? "INACTIVE_BLOCKED" : "UNLISTED_ACCOUNT";
             const script2Url = USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL;
             const script1Url = PAYMENT_SCRIPT_URL || DEFAULT_PAYMENT_SCRIPT_URL;
 
@@ -23390,67 +23493,110 @@ function ensureOneTimePaymentHeaders(sheet) {
               bsiRenderChunks();
               const now = new Date();
               reqId = `REQ-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`;
+              const plainAcc = String(c.matchedBiller.accountNumber || c.accountNumber || "").split("_")[0].trim();
+              const rbpSite = c.matchedBiller.site || c.site || "";
+              const rbpBiller = c.matchedBiller.biller || c.matchedBiller.billerName || c.biller || "Meralco";
+              const formattedAcc = plainAcc.includes(`_${rbpSite}_`) ? plainAcc : `${plainAcc}_${rbpSite}_${rbpBiller}`;
+              const submittedAtStr = now.toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
               const rbpPayload = {
                 requestId: reqId,
                 userId: currentUser ? currentUser.userId : "",
                 requestorName: processedBy,
-                site: c.matchedBiller.site || c.site || "",
-                biller: c.matchedBiller.biller || c.biller || "Meralco",
-                accountNumber: c.matchedBiller.accountNumber || c.accountNumber,
-                billType: c.matchedBiller.billType || "Electricity",
-                billMonth: c.billMonth || bsiState.defaults.billMonth,
-                billYear: c.billYear || bsiState.defaults.billYear,
-                dueDate: c.dueDate || "",
                 viberNumber: (currentUser && currentUser.viberNumber) ? currentUser.viberNumber : "",
+                billMonth: c.billMonth || bsiState.defaults.billMonth,
+                billType: c.matchedBiller.billType || "Power",
+                dueDate: c.dueDate || "",
+                site: rbpSite,
+                biller: rbpBiller,
+                accountNumber: formattedAcc,
+                fileName: finalSplitFileName,
+                originalFileName: finalSplitFileName,
+                fileUrl: DRIVE_BILL_PAYMENT_FOLDER,
+                fileBase64: pdfBase64,
+                fileData: {
+                  name: finalSplitFileName,
+                  type: "application/pdf",
+                  base64: pdfBase64
+                },
                 status: "PENDING",
-                fileName: splitFileName,
-                fileData: pdfBase64,
-                mimeType: "application/pdf"
+                submittedAt: submittedAtStr
               };
-              const s1Resp = await fetch(script1Url, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(rbpPayload)
-              });
-              const s1Text = await s1Resp.text();
-              let s1Json = {};
-              try { s1Json = JSON.parse(s1Text); } catch (e) {}
-              if (!s1Resp.ok || (s1Json.status && s1Json.status !== "success" && !s1Json.fileUrl)) {
-                throw new Error(s1Json.message || "Script #1 upload failed");
+
+              let s1Handled = false;
+              try {
+                const srvResp = await fetch("/api/bill-payment/submit", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ ...rbpPayload, webhookAlreadyUploaded: false, webhookUrl: script1Url })
+                });
+                if (srvResp.ok) {
+                  s1Handled = true;
+                  const srvJson = await srvResp.json().catch(() => null);
+                  driveUrl = (srvJson && srvJson.webhookResult && srvJson.webhookResult.fileUrl)
+                    || (srvJson && srvJson.record && srvJson.record.driveFolderUrl)
+                    || DRIVE_BILL_PAYMENT_FOLDER;
+                }
+              } catch (proxyErr) {}
+
+              if (!s1Handled) {
+                const s1Resp = await fetch(script1Url, {
+                  method: "POST",
+                  redirect: "follow",
+                  headers: { "Content-Type": "text/plain;charset=utf-8" },
+                  body: JSON.stringify(rbpPayload)
+                });
+                const s1Text = await s1Resp.text().catch(() => "");
+                let s1Json = {};
+                try { s1Json = JSON.parse(s1Text); } catch (e) {}
+                if (!s1Resp.ok || (s1Json.status && s1Json.status !== "success" && !s1Json.fileUrl)) {
+                  throw new Error(s1Json.message || "Script #1 upload failed");
+                }
+                driveUrl = s1Json.fileUrl || s1Json.attachmentLink || s1Json.driveFolderUrl || DRIVE_BILL_PAYMENT_FOLDER;
               }
-              driveUrl = s1Json.fileUrl || s1Json.attachmentLink || "";
-              fileOwner = "Script #1 Drive Owner (RBP Folder)";
+
+              fileOwner = "RBP Drive Owner (Script #1)";
+              routingStatusLabel = "FILED_TO_RBP";
               c.requestId = reqId;
               c.driveUrl = driveUrl;
               c.fileOwner = fileOwner;
 
               if (ext && typeof writeExtractedSoaToGSheet === "function") {
                 await writeExtractedSoaToGSheet(reqId, ext, {
-                  accountNumber: rbpPayload.accountNumber,
-                  site: rbpPayload.site,
-                  biller: rbpPayload.biller
+                  accountNumber: plainAcc,
+                  site: rbpSite,
+                  biller: rbpBiller
                 }).catch(() => {});
               }
             } else {
+              reqId = c.splitId || `UNLISTED-${Date.now()}`;
               c.runMessage = "Uploading to Dedicated Unlisted SOAs Folder via Script #2...";
               bsiRenderChunks();
               const uResp = await fetch(script2Url, {
                 method: "POST",
+                redirect: "follow",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
                 body: JSON.stringify({
                   action: "uploadBulkUnlistedSoa",
+                  targetFolderId: bsiState.unlistedFolderId || "",
                   folderId: bsiState.unlistedFolderId || "",
-                  fileName: splitFileName,
+                  file: {
+                    name: finalSplitFileName,
+                    type: "application/pdf",
+                    base64: pdfBase64
+                  },
+                  fileName: finalSplitFileName,
+                  splitFileName: finalSplitFileName,
                   mimeType: "application/pdf",
                   fileBase64: pdfBase64
                 })
               });
               const uJson = await uResp.json();
               if (uJson.status !== "success") {
-                throw new Error(uJson.message || "Script #2 Unlisted folder upload failed (deploy Code.gs v3.9.0)");
+                throw new Error(uJson.message || "Script #2 Unlisted folder upload failed (deploy Code.gs v3.9.1)");
               }
               driveUrl = uJson.fileUrl || "";
-              fileOwner = uJson.fileOwner || "Script #2 Owner";
+              const rawOwner = uJson.fileOwner || uJson.ownerEmail || "lasarmiento.apec@gmail.com";
+              fileOwner = rawOwner.includes("(Script #2)") ? rawOwner : `${rawOwner} (Script #2)`;
               if (uJson.folderId) {
                 bsiState.unlistedFolderId = uJson.folderId;
                 bsiState.unlistedFolderUrl = uJson.folderUrl || `https://drive.google.com/drive/folders/${uJson.folderId}`;
@@ -23458,44 +23604,51 @@ function ensureOneTimePaymentHeaders(sheet) {
                 const link = document.getElementById("bsiUnlistedFolderLink");
                 if (link) { link.href = bsiState.unlistedFolderUrl; link.classList.remove("hidden"); }
               }
+              c.requestId = reqId;
               c.driveUrl = driveUrl;
               c.fileOwner = fileOwner;
             }
 
-            // Step 3: Always log row in Bulk_SOA_Extractions (Script #2)
+            // Step 3: Always log 25-column row in Bulk_SOA_Extractions (Script #2) using exact canonical field names
             c.runMessage = "Writing row to Bulk_SOA_Extractions...";
             bsiRenderChunks();
+            const dupText = c.duplicate && c.duplicate.isDuplicate
+              ? `${c.duplicate.matchType || "DUPLICATE"}: ${c.duplicate.reason}`
+              : "OK";
             const bResp = await fetch(script2Url, {
               method: "POST",
+              redirect: "follow",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify({
                 action: "saveBulkSoaExtraction",
                 spreadsheetId: getDedicatedAiSpreadsheetId(),
+                targetSheetName: "Bulk_SOA_Extractions",
                 batchId: bsiState.batchId,
+                requestId: reqId || c.splitId,
                 splitId: c.splitId,
-                processedAt: new Date().toISOString(),
-                processedBy,
+                routingStatus: routingStatusLabel,
                 sourcePdfName: bsiState.sourceFileName,
                 pageRange: bsiFormatPageRange(c.pageNumbers),
-                accountListStatus: c.accountListStatus,
-                routingDecision: c.routingDecision,
-                accountNumber: c.accountNumber,
-                biller: c.biller || bsiState.defaults.billerHint,
+                splitFileName: finalSplitFileName,
+                splitPdfLink: driveUrl,
+                fileOwner: fileOwner,
+                accountNumber: c.accountNumber || "UNREADABLE",
                 site: c.site || "",
-                billMonth: c.billMonth,
-                billYear: c.billYear,
-                cycleFrom: c.cycleFrom || (ext && ext.cycleFrom) || "",
-                cycleTo: c.cycleTo || (ext && ext.cycleTo) || "",
-                dueDate: c.dueDate || (ext && ext.dueDate) || "",
-                consumption: (ext && ext.consumption) || "",
-                arrears: (ext && ext.arrears) || "",
-                currentAmount: (ext && ext.currentAmount) || "",
-                totalAmount: (ext && ext.totalAmount) || "",
-                amountBeforeDue: (ext && ext.amountBeforeDue) || "",
-                requestId: reqId,
-                splitPdfDriveLink: driveUrl,
-                splitPdfFileOwner: fileOwner,
-                notes: c.duplicate.isDuplicate ? `Manual override: ${c.duplicate.reason}` : "OK"
+                biller: c.biller || bsiState.defaults.billerHint || "Meralco",
+                billMonth: c.billMonth || bsiState.defaults.billMonth,
+                cycleFrom: c.cycleFrom || (ext && ext.cycleFrom) || "UNREADABLE",
+                cycleTo: c.cycleTo || (ext && ext.cycleTo) || "UNREADABLE",
+                dueDate: c.dueDate || (ext && ext.dueDate) || "UNREADABLE",
+                gracePeriod: (ext && ext.gracePeriod) || "NOT ON BILL",
+                consumption: (ext && ext.consumption) || "UNREADABLE",
+                arrears: (ext && ext.arrears) || "NOT ON BILL",
+                currentAmount: (ext && ext.currentAmount) || "UNREADABLE",
+                totalAmount: (ext && ext.totalAmount) || "UNREADABLE",
+                amountBeforeDue: (ext && ext.amountBeforeDue) || "NOT ON BILL",
+                aiLegibility: (ext && (ext.readabilityStatus || ext.legibilityStatus)) || "READABLE",
+                duplicateCheck: dupText,
+                processedBy,
+                processedAt: new Date().toISOString()
               })
             });
             const bJson = await bResp.json();
@@ -23504,9 +23657,9 @@ function ensureOneTimePaymentHeaders(sheet) {
             }
 
             c.runStatus = "DONE";
-            c.runMessage = reqId
-              ? `Submitted via Route 1A (${reqId}) & logged to Bulk_SOA_Extractions • Owner: ${fileOwner}`
-              : `Saved to Dedicated Unlisted Folder & logged to Bulk_SOA_Extractions • Owner: ${fileOwner}`;
+            c.runMessage = routingStatusLabel === "FILED_TO_RBP"
+              ? `Submitted via Route 1A (${reqId}) • ${finalSplitFileName} • Owner: ${fileOwner}`
+              : `Saved to Dedicated Unlisted Folder • ${finalSplitFileName} • Owner: ${fileOwner}`;
             doneCount++;
           } catch (itemErr) {
             c.runStatus = "ERROR";

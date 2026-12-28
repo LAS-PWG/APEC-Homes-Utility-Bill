@@ -573,7 +573,7 @@ function doGet(e) {
   try { savedBulkFolderId = String(PropertiesService.getScriptProperties().getProperty('BULK_UNLISTED_DRIVE_FOLDER_ID') || ''); } catch (bfErr) {}
   return ContentService.createTextOutput(JSON.stringify({
     status: 'success',
-    scriptVersion: 'v3.9.0-batch-soa-intake',
+    scriptVersion: 'v3.9.1-batch-soa-intake',
     spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
     oneTimePaymentEnabled: true,
     oneTimeSequentialUploadEnabled: true,
@@ -1156,10 +1156,10 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // === BATCH SOA INTAKE (v3.9.0-batch-soa-intake) ===
+    // === BATCH SOA INTAKE (v3.9.1-batch-soa-intake) ===
     // 1. Configure or auto-resolve the dedicated Unlisted Split SOA Drive Folder
     if (data.action === 'setBulkUnlistedFolder') {
-      var reqFolderId = String(data.targetFolderId || '').trim();
+      var reqFolderId = String(data.targetFolderId || data.folderId || '').trim();
       var propsBulk = PropertiesService.getScriptProperties();
       if (!reqFolderId) {
         try { propsBulk.deleteProperty('BULK_UNLISTED_DRIVE_FOLDER_ID'); } catch (delErr) {}
@@ -1172,7 +1172,8 @@ function doPost(e) {
         folderId: resolvedBulkFolder.folderId,
         folderName: resolvedBulkFolder.folderName,
         folderUrl: resolvedBulkFolder.folderUrl,
-        ownerEmail: resolvedBulkFolder.ownerEmail
+        ownerEmail: resolvedBulkFolder.ownerEmail,
+        fileOwner: resolvedBulkFolder.ownerEmail
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -1182,11 +1183,18 @@ function doPost(e) {
       var bInitName = String(data.targetSheetName || BULK_SOA_SHEET_NAME).trim();
       var bInitSheet = bInitSs.getSheetByName(bInitName) || bInitSs.insertSheet(bInitName);
       ensureBulkSoaHeaders(bInitSheet);
+      var initBulkFolder = null;
+      try { initBulkFolder = resolveBulkUnlistedFolderOnce(data.targetFolderId || data.folderId || ''); } catch (fldInitErr) {}
       SpreadsheetApp.flush();
       return ContentService.createTextOutput(JSON.stringify({
         status: 'success',
         sheetName: bInitName,
-        rows: bInitSheet.getLastRow()
+        rows: bInitSheet.getLastRow(),
+        rowCount: Math.max(0, bInitSheet.getLastRow() - 1),
+        folderId: initBulkFolder ? initBulkFolder.folderId : '',
+        folderName: initBulkFolder ? initBulkFolder.folderName : DEFAULT_BULK_UNLISTED_FOLDER_NAME,
+        folderUrl: initBulkFolder ? initBulkFolder.folderUrl : '',
+        ownerEmail: initBulkFolder ? initBulkFolder.ownerEmail : ''
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -1194,24 +1202,33 @@ function doPost(e) {
     if (data.action === 'uploadBulkUnlistedSoa') {
       var bFileObj = data.file || {};
       var bRaw = bFileObj.base64 || data.fileBase64 || data.base64 || '';
-      var bName = String(bFileObj.name || data.fileName || ('UNLISTED_SOA_' + new Date().getTime() + '.pdf')).trim();
+      var bName = String(bFileObj.name || data.fileName || data.splitFileName || ('UNLISTED_SOA_' + new Date().getTime() + '.pdf')).trim();
       var bMime = String(bFileObj.type || bFileObj.mimeType || data.mimeType || 'application/pdf').trim();
       if (!bRaw) throw new Error('Empty PDF payload for "' + bName + '".');
       var bComma = bRaw.indexOf(',');
       var bClean = (bComma !== -1 ? bRaw.substring(bComma + 1) : bRaw).replace(/\s+/g, '');
       var bBytes = Utilities.base64Decode(bClean);
       var bBlob = Utilities.newBlob(bBytes, bMime || 'application/pdf', bName);
-      var targetBulk = resolveBulkUnlistedFolderOnce(data.targetFolderId);
+      var targetBulk = resolveBulkUnlistedFolderOnce(data.targetFolderId || data.folderId || '');
       var savedFile = targetBulk.folder.createFile(bBlob);
+      try { savedFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (shareErr) {}
+      var actualOwner = '';
+      try { actualOwner = savedFile.getOwner() ? savedFile.getOwner().getEmail() : ''; } catch (ownErr) {}
+      if (!actualOwner) actualOwner = targetBulk.ownerEmail || '';
+      if (!actualOwner) {
+        try { actualOwner = Session.getEffectiveUser().getEmail() || ''; } catch (uErr) {}
+      }
+      var finalOwnerEmail = actualOwner || 'Script #2 Owner';
       return ContentService.createTextOutput(JSON.stringify({
         status: 'success',
         fileId: savedFile.getId(),
-        fileName: bName,
+        fileName: savedFile.getName() || bName,
         fileUrl: 'https://drive.google.com/file/d/' + savedFile.getId() + '/view',
         folderId: targetBulk.folderId,
         folderName: targetBulk.folderName,
         folderUrl: targetBulk.folderUrl,
-        ownerEmail: targetBulk.ownerEmail
+        ownerEmail: finalOwnerEmail,
+        fileOwner: finalOwnerEmail
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
@@ -1223,26 +1240,40 @@ function doPost(e) {
       ensureBulkSoaHeaders(bSheet);
 
       var bBatchId = String(data.batchId || '').trim();
-      var bReqId = String(data.requestId || '').trim();
-      var bLink = String(data.splitPdfLink || '').trim();
+      var bReqId = String(data.requestId || data.splitId || '').trim();
+      var bRouting = String(data.routingStatus || data.routingDecision || data.accountListStatus || 'UNLISTED_ACCOUNT').trim();
+      var bAccNo = String(data.accountNumber || '').replace(/^'+/, '').trim();
+      var bBillMonth = String(data.billMonth || '').trim();
+      var bDueDate = String(data.dueDate || 'UNREADABLE').trim();
+      var bSplitName = String(data.splitFileName || data.fileName || '').trim();
+      if (!bSplitName) {
+        var fallbackAcc = (bAccNo || 'UNLISTED').replace(/[^a-zA-Z0-9_-]+/g, '');
+        var fallbackDue = String(bDueDate || 'NODUE').replace(/[^a-zA-Z0-9_-]+/g, '');
+        bSplitName = (bBillMonth || 'SOA') + '_' + fallbackAcc + '_' + fallbackDue + '.pdf';
+      }
+      var bLink = String(data.splitPdfLink || data.splitPdfDriveLink || data.fileUrl || '').trim();
       var bLinkCell = /^https?:\/\//i.test(bLink) ? ('=HYPERLINK("' + bLink + '", "' + bLink + '")') : bLink;
+      var bOwner = String(data.fileOwner || data.splitPdfFileOwner || data.ownerEmail || '').trim();
+      if (!bOwner && bLink) {
+        bOwner = /FILED_TO_RBP|ROUTE_1A/i.test(bRouting) ? 'RBP Drive Owner (Script #1)' : 'Script #2 Owner';
+      }
 
       var bulkRowValues = [
         bBatchId,
         bReqId,
-        String(data.routingStatus || 'UNLISTED_ACCOUNT').trim(),
+        bRouting,
         String(data.sourcePdfName || '').trim(),
         String(data.pageRange || '').trim(),
-        String(data.splitFileName || '').trim(),
+        bSplitName,
         bLinkCell,
-        String(data.fileOwner || '').trim(),
-        String(data.accountNumber || '').trim(),
+        bOwner,
+        bAccNo,
         String(data.site || '').trim(),
         String(data.biller || 'Meralco').trim(),
-        String(data.billMonth || '').trim(),
+        bBillMonth,
         String(data.cycleFrom || 'UNREADABLE').trim(),
         String(data.cycleTo || 'UNREADABLE').trim(),
-        String(data.dueDate || 'UNREADABLE').trim(),
+        bDueDate,
         String(data.gracePeriod || 'NOT ON BILL').trim(),
         String(data.consumption || 'UNREADABLE').trim(),
         String(data.arrears || 'NOT ON BILL').trim(),
@@ -1250,7 +1281,7 @@ function doPost(e) {
         String(data.totalAmount || 'UNREADABLE').trim(),
         String(data.amountBeforeDue || 'NOT ON BILL').trim(),
         String(data.aiLegibility || 'READABLE').trim(),
-        String(data.duplicateCheck || 'OK').trim(),
+        String(data.duplicateCheck || data.notes || 'OK').trim(),
         String(data.processedBy || '').trim(),
         String(data.processedAt || new Date().toISOString()).trim()
       ];
@@ -1281,7 +1312,10 @@ function doPost(e) {
         sheetName: bSheetName,
         row: foundBulkRow,
         batchId: bBatchId,
-        requestId: bReqId
+        requestId: bReqId,
+        splitFileName: bSplitName,
+        splitPdfLink: bLink,
+        fileOwner: bOwner
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
