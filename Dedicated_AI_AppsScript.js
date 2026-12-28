@@ -8,11 +8,14 @@
 //   4. Dedicated Free AI Statement Extractions ("AI_SOA_Extractions") Keyed by Request ID (Col A)
 //   5. Running Historical Account Status ("Account_Status_History") — Append-only on UserData workbook
 //   6. Direct Read-Only Bills Processing V2027 Feed (?action=getIrV2027) from "Utility Bill V2027"
+//   7. Batch SOA Intake ("Bulk_SOA_Extractions" 25-col tab + dedicated "APEC Bulk Unlisted SOAs" Drive folder)
 // ============================================================================
 var USER_DATA_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';
 var UTILITY_SPREADSHEET_ID = '1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA';
 var AI_EXTRACTION_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';
 var AI_EXTRACTION_SHEET_NAME = 'AI_SOA_Extractions';
+var BULK_SOA_SHEET_NAME = 'Bulk_SOA_Extractions';
+var DEFAULT_BULK_UNLISTED_FOLDER_NAME = 'APEC Bulk Unlisted SOAs';
 var BILLS_PROCESSING_V2027_SPREADSHEET_ID = '1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc';
 
 function getUserSpreadsheet(customId) {
@@ -449,7 +452,7 @@ function readV2027DirectFeed(forceRefresh) {
   var payload = JSON.stringify({
     status: 'success',
     source: 'Utility Bill V2027 Direct',
-    scriptVersion: 'v3.8.1-direct-v2027',
+    scriptVersion: 'v3.9.0-batch-soa-intake',
     count: records.length,
     records: records
   });
@@ -465,6 +468,81 @@ function readV2027DirectFeed(forceRefresh) {
   } catch (cacheWriteErr) {}
 
   return payload;
+}
+
+function ensureBulkSoaHeaders(sheet) {
+  var headers = [
+    'Batch ID',           // Col A (1)
+    'Request ID',         // Col B (2) - REQ-... (Route 1A) or UNLISTED-... / INACTIVE-...
+    'Routing Status',     // Col C (3) - FILED_TO_RBP | UNLISTED_ACCOUNT | INACTIVE_BLOCKED | DUPLICATE_SKIPPED
+    'Source PDF',         // Col D (4)
+    'Page Range',         // Col E (5)
+    'Split File Name',    // Col F (6)
+    'Split PDF Link',     // Col G (7)
+    'File Owner',         // Col H (8)
+    'Account / SIN',      // Col I (9) - Forced plain text (@)
+    'Site',               // Col J (10)
+    'Biller',             // Col K (11)
+    'Bill Month',         // Col L (12)
+    'Cycle From',         // Col M (13)
+    'Cycle To',           // Col N (14)
+    'Due Date',           // Col O (15)
+    'Grace Period',       // Col P (16)
+    'Consumption',        // Col Q (17)
+    'Arrears',            // Col R (18)
+    'Current Amount',     // Col S (19)
+    'Total Amount',       // Col T (20)
+    'Amount Before Due',  // Col U (21)
+    'AI Legibility',      // Col V (22)
+    'Duplicate Check',    // Col W (23)
+    'Processed By',       // Col X (24)
+    'Processed At'        // Col Y (25)
+  ];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e0f2fe');
+    sheet.setFrozenRows(1);
+    return;
+  }
+  var firstCell = String(sheet.getRange(1, 1).getValue() || '').trim();
+  if (firstCell !== 'Batch ID') {
+    sheet.insertRowBefore(1);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#e0f2fe');
+    sheet.setFrozenRows(1);
+  }
+}
+
+function resolveBulkUnlistedFolderOnce(customFolderId) {
+  var props = PropertiesService.getScriptProperties();
+  var candidateId = String(customFolderId || '').trim();
+  if (!candidateId) {
+    try { candidateId = String(props.getProperty('BULK_UNLISTED_DRIVE_FOLDER_ID') || '').trim(); } catch (e) {}
+  }
+  var folder = null;
+  if (candidateId && /^[a-zA-Z0-9_-]{15,64}$/.test(candidateId)) {
+    try { folder = DriveApp.getFolderById(candidateId); } catch (fErr) { folder = null; }
+  }
+  if (!folder) {
+    var iter = DriveApp.getFoldersByName(DEFAULT_BULK_UNLISTED_FOLDER_NAME);
+    folder = iter.hasNext() ? iter.next() : DriveApp.createFolder(DEFAULT_BULK_UNLISTED_FOLDER_NAME);
+    try { props.setProperty('BULK_UNLISTED_DRIVE_FOLDER_ID', folder.getId()); } catch (pErr) {}
+  }
+  try {
+    var shareKey = 'BULK_UNLISTED_SHARED_' + folder.getId();
+    if (props.getProperty(shareKey) !== '1') {
+      folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      props.setProperty(shareKey, '1');
+    }
+  } catch (sErr) {}
+  var ownerEmail = '';
+  try { ownerEmail = Session.getEffectiveUser().getEmail() || ''; } catch (oErr) {}
+  return {
+    folder: folder,
+    folderId: folder.getId(),
+    folderName: folder.getName(),
+    folderUrl: 'https://drive.google.com/drive/folders/' + folder.getId(),
+    ownerEmail: ownerEmail
+  };
 }
 
 function doGet(e) {
@@ -489,18 +567,25 @@ function doGet(e) {
   var aiSs = getAiSpreadsheet();
   var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);
   ensureAiExtractionHeaders(aiSheet);
+  var bulkSheet = aiSs.getSheetByName(BULK_SOA_SHEET_NAME) || aiSs.insertSheet(BULK_SOA_SHEET_NAME);
+  ensureBulkSoaHeaders(bulkSheet);
+  var savedBulkFolderId = '';
+  try { savedBulkFolderId = String(PropertiesService.getScriptProperties().getProperty('BULK_UNLISTED_DRIVE_FOLDER_ID') || ''); } catch (bfErr) {}
   return ContentService.createTextOutput(JSON.stringify({
     status: 'success',
-    scriptVersion: 'v3.8.1-direct-v2027',
-    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
+    scriptVersion: 'v3.9.0-batch-soa-intake',
+    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
     oneTimePaymentEnabled: true,
     oneTimeSequentialUploadEnabled: true,
     accountStatusHistoryEnabled: true,
     directV2027FeedEnabled: true,
+    batchSoaIntakeEnabled: true,
+    bulkUnlistedFolderId: savedBulkFolderId,
     userRows: userSheet ? userSheet.getLastRow() : 0,
     announcementRows: annSheet ? annSheet.getLastRow() : 0,
     accountStatusHistoryRows: ashSheet ? ashSheet.getLastRow() : 0,
-    aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0
+    aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0,
+    bulkSoaRows: bulkSheet ? bulkSheet.getLastRow() : 0
   })).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -1068,6 +1153,135 @@ function doPost(e) {
         row: ashSheet.getLastRow(),
         accountNumber: String(data.accountNumber).trim(),
         currentStatus: normStatus
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // === BATCH SOA INTAKE (v3.9.0-batch-soa-intake) ===
+    // 1. Configure or auto-resolve the dedicated Unlisted Split SOA Drive Folder
+    if (data.action === 'setBulkUnlistedFolder') {
+      var reqFolderId = String(data.targetFolderId || '').trim();
+      var propsBulk = PropertiesService.getScriptProperties();
+      if (!reqFolderId) {
+        try { propsBulk.deleteProperty('BULK_UNLISTED_DRIVE_FOLDER_ID'); } catch (delErr) {}
+      } else if (/^[a-zA-Z0-9_-]{15,64}$/.test(reqFolderId)) {
+        try { propsBulk.setProperty('BULK_UNLISTED_DRIVE_FOLDER_ID', reqFolderId); } catch (setErr) {}
+      }
+      var resolvedBulkFolder = resolveBulkUnlistedFolderOnce(reqFolderId);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        folderId: resolvedBulkFolder.folderId,
+        folderName: resolvedBulkFolder.folderName,
+        folderUrl: resolvedBulkFolder.folderUrl,
+        ownerEmail: resolvedBulkFolder.ownerEmail
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 2. Initialize / verify Bulk_SOA_Extractions tab & 25-column headers
+    if (data.action === 'initBulkSoaSheet') {
+      var bInitSs = getAiSpreadsheet(data.spreadsheetId);
+      var bInitName = String(data.targetSheetName || BULK_SOA_SHEET_NAME).trim();
+      var bInitSheet = bInitSs.getSheetByName(bInitName) || bInitSs.insertSheet(bInitName);
+      ensureBulkSoaHeaders(bInitSheet);
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        sheetName: bInitName,
+        rows: bInitSheet.getLastRow()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 3. Upload Unlisted / Inactive split SOA PDF to dedicated folder (Owner = Script #2 deployer)
+    if (data.action === 'uploadBulkUnlistedSoa') {
+      var bFileObj = data.file || {};
+      var bRaw = bFileObj.base64 || data.fileBase64 || data.base64 || '';
+      var bName = String(bFileObj.name || data.fileName || ('UNLISTED_SOA_' + new Date().getTime() + '.pdf')).trim();
+      var bMime = String(bFileObj.type || bFileObj.mimeType || data.mimeType || 'application/pdf').trim();
+      if (!bRaw) throw new Error('Empty PDF payload for "' + bName + '".');
+      var bComma = bRaw.indexOf(',');
+      var bClean = (bComma !== -1 ? bRaw.substring(bComma + 1) : bRaw).replace(/\s+/g, '');
+      var bBytes = Utilities.base64Decode(bClean);
+      var bBlob = Utilities.newBlob(bBytes, bMime || 'application/pdf', bName);
+      var targetBulk = resolveBulkUnlistedFolderOnce(data.targetFolderId);
+      var savedFile = targetBulk.folder.createFile(bBlob);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        fileId: savedFile.getId(),
+        fileName: bName,
+        fileUrl: 'https://drive.google.com/file/d/' + savedFile.getId() + '/view',
+        folderId: targetBulk.folderId,
+        folderName: targetBulk.folderName,
+        folderUrl: targetBulk.folderUrl,
+        ownerEmail: targetBulk.ownerEmail
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 4. Write or upsert a 25-column row to Bulk_SOA_Extractions (keyed by Batch ID + Request ID)
+    if (data.action === 'saveBulkSoaExtraction') {
+      var bSs = getAiSpreadsheet(data.spreadsheetId);
+      var bSheetName = String(data.targetSheetName || BULK_SOA_SHEET_NAME).trim();
+      var bSheet = bSs.getSheetByName(bSheetName) || bSs.insertSheet(bSheetName);
+      ensureBulkSoaHeaders(bSheet);
+
+      var bBatchId = String(data.batchId || '').trim();
+      var bReqId = String(data.requestId || '').trim();
+      var bLink = String(data.splitPdfLink || '').trim();
+      var bLinkCell = /^https?:\/\//i.test(bLink) ? ('=HYPERLINK("' + bLink + '", "' + bLink + '")') : bLink;
+
+      var bulkRowValues = [
+        bBatchId,
+        bReqId,
+        String(data.routingStatus || 'UNLISTED_ACCOUNT').trim(),
+        String(data.sourcePdfName || '').trim(),
+        String(data.pageRange || '').trim(),
+        String(data.splitFileName || '').trim(),
+        bLinkCell,
+        String(data.fileOwner || '').trim(),
+        String(data.accountNumber || '').trim(),
+        String(data.site || '').trim(),
+        String(data.biller || 'Meralco').trim(),
+        String(data.billMonth || '').trim(),
+        String(data.cycleFrom || 'UNREADABLE').trim(),
+        String(data.cycleTo || 'UNREADABLE').trim(),
+        String(data.dueDate || 'UNREADABLE').trim(),
+        String(data.gracePeriod || 'NOT ON BILL').trim(),
+        String(data.consumption || 'UNREADABLE').trim(),
+        String(data.arrears || 'NOT ON BILL').trim(),
+        String(data.currentAmount || 'UNREADABLE').trim(),
+        String(data.totalAmount || 'UNREADABLE').trim(),
+        String(data.amountBeforeDue || 'NOT ON BILL').trim(),
+        String(data.aiLegibility || 'READABLE').trim(),
+        String(data.duplicateCheck || 'OK').trim(),
+        String(data.processedBy || '').trim(),
+        String(data.processedAt || new Date().toISOString()).trim()
+      ];
+
+      var bVals = bSheet.getDataRange().getValues();
+      var foundBulkRow = -1;
+      for (var bi = 1; bi < bVals.length; bi++) {
+        var rBatch = String(bVals[bi][0] || '').trim();
+        var rIdVal = String(bVals[bi][1] || '').trim();
+        if (bReqId && rIdVal === bReqId && (!bBatchId || rBatch === bBatchId)) {
+          foundBulkRow = bi + 1;
+          break;
+        }
+      }
+      if (foundBulkRow > 0) {
+        bSheet.getRange(foundBulkRow, 1, 1, bulkRowValues.length).setValues([bulkRowValues]);
+      } else {
+        bSheet.appendRow(bulkRowValues);
+        foundBulkRow = bSheet.getLastRow();
+      }
+      // Force Account / SIN (Col I) to plain text so 12-digit SINs never format as scientific notation
+      try {
+        bSheet.getRange(foundBulkRow, 9).setNumberFormat('@').setValue(String(bulkRowValues[8] || ''));
+      } catch (acctFmtErr) {}
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        sheetName: bSheetName,
+        row: foundBulkRow,
+        batchId: bBatchId,
+        requestId: bReqId
       })).setMimeType(ContentService.MimeType.JSON);
     }
 

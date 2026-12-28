@@ -117,6 +117,9 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- pdf-lib & JSZip for Lossless Client-Side Multi-SOA PDF Splitting & Local ZIP Backup -->
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
   <style>
     body {
@@ -1303,25 +1306,25 @@
 
           <div id="adminPackagesMenu" class="hidden absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-[#2e2e2e] shadow-2xl p-2 z-50 text-left animate-fade-in">
             <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-100 dark:border-[#262626] mb-1">
-              Deployment Packages (v3.7.0)
+              Deployment Packages (v3.9.0)
             </div>
-            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.7.0" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.9.0" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
               <span>1. Static Hosting Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-blue-500"></i>
             </a>
             <div class="px-3 -mt-1 mb-1 text-[10px] text-neutral-400 dark:text-neutral-500">
               GitHub Pages, Netlify, Vercel, Google Sites &amp; PWA
             </div>
-            <a href="./apechomes-bill-submission-source.zip?v=3.7.0" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-source.zip?v=3.9.0" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
               <span>2. Full Source Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-purple-500"></i>
             </a>
             <div class="border-t border-neutral-100 dark:border-[#262626] mt-1 pt-1 space-y-0.5">
-              <a href="./index.html?v=3.7.0" download="google-sites-embed.html" onclick="if(location.pathname.endsWith('single-index.html'))this.href='./single-index.html?v=3.7.0';" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+              <a href="./index.html?v=3.9.0" download="google-sites-embed.html" onclick="if(location.pathname.endsWith('single-index.html'))this.href='./single-index.html?v=3.9.0';" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
                 <span>Direct Google Sites HTML File</span>
                 <i data-lucide="file-text" class="w-3 h-3"></i>
               </a>
-              <a href="./WORKFLOW_UI_UX_DATAFLOW.md?v=3.7.0" download="APECHOMES_Workflow_UI_UX_DataFlow.md" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors" title="Self-contained Markdown report with 15 embedded feature UI snapshots">
+              <a href="./WORKFLOW_UI_UX_DATAFLOW.md?v=3.9.0" download="APECHOMES_Workflow_UI_UX_DataFlow.md" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors" title="Self-contained Markdown report with embedded feature UI snapshots">
                 <span>Workflow UI/UX &amp; Data-Flow (.md)</span>
                 <i data-lucide="file-text" class="w-3 h-3"></i>
               </a>
@@ -1705,6 +1708,10 @@
                     <span>Payment Status</span>
                     <span id="navPaymentCountBadge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-royal-800 text-slate-700 dark:text-royal-200">0</span>
                   </button>
+                  <button id="tabBtn-batch-soa-intake" onclick="switchTab('batch-soa-intake')" class="nav-action-btn hidden items-center space-x-1 px-2 sm:px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap bg-white dark:bg-[#222222] text-slate-700 dark:text-royal-100 border border-slate-300 dark:border-[#383838] hover:border-indigo-400 dark:hover:border-indigo-500/60" title="Batch SOA Intake & Splitting — split multi-SOA Meralco PDFs, run AI reader, and route Listed vs. Unlisted accounts">
+                    <i data-lucide="scissors" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 flex-shrink-0"></i>
+                    <span>Batch SOA Intake</span>
+                  </button>
                 </div>
 
                 <!-- Endorsement Operations Group -->
@@ -2009,6 +2016,20 @@ Submit and track your monthly utility payments directly through your account.</p
                       </div>
                     </div>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-500 shrink-0 group-hover:translate-x-0.5 transition-transform"></i>
+                  </div>
+
+                  <!-- 7. Batch SOA Intake (SUBADMIN_BATCH_UPLOAD) -->
+                  <div id="overviewBatchSoaCard" onclick="switchTab('batch-soa-intake')" class="hidden p-3 rounded-xl bg-white dark:bg-[#141414] border border-indigo-500/30 dark:border-indigo-500/25 hover:border-indigo-500/60 hover:shadow-md transition-all cursor-pointer group items-center justify-between gap-2.5">
+                    <div class="flex items-center space-x-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                        <i data-lucide="scissors" class="w-4 h-4"></i>
+                      </div>
+                      <div class="min-w-0">
+                        <h5 class="text-xs font-bold text-slate-900 dark:text-white truncate">Batch SOA Intake</h5>
+                        <p class="text-[11px] text-slate-500 dark:text-neutral-400 truncate">Split multi-SOA PDFs &amp; AI extract</p>
+                      </div>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-indigo-500 shrink-0 group-hover:translate-x-0.5 transition-transform"></i>
                   </div>
                 </div>
               </div>
@@ -2441,6 +2462,207 @@ Submit and track your monthly utility payments directly through your account.</p
               >
                 <i data-lucide="arrow-up" class="w-4 h-4"></i>
               </button>
+            </div>
+          </div>
+
+          <!-- === [BATCH SOA INTAKE & SPLITTING MODULE (SUBADMIN_BATCH_UPLOAD)] === -->
+          <div id="tabContent-batch-soa-intake" class="hidden animate-fade-in py-2 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200/80 dark:border-royal-800/60 gap-3">
+              <div class="flex items-center space-x-3">
+                <button type="button" onclick="switchTab('overview')" class="p-2 rounded-xl bg-slate-100 dark:bg-royal-950/60 hover:bg-slate-200 dark:hover:bg-royal-800 text-slate-600 dark:text-royal-200 transition-colors cursor-pointer" title="Back to Overview">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Batch SOA Intake &amp; Splitting</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+                      Scanned Multi-SOA PDF
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                    Split scanned Meralco PDFs by Account + Due Date, check Billing Cycles, run AI/OCR SOA Reader, and route Listed vs. Unlisted accounts safely across two scripts.
+                  </p>
+                </div>
+              </div>
+              <button type="button" onclick="refreshReportSourcesNow('batch-soa-intake')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1c1c1c] hover:bg-slate-200 dark:hover:bg-[#262626] text-slate-700 dark:text-neutral-200 border border-slate-200 dark:border-[#333] cursor-pointer">
+                <i id="bsiSyncIcon" data-lucide="refresh-cw" class="w-3.5 h-3.5 text-indigo-500"></i>
+                <span>Sync Accounts &amp; Cycles</span>
+              </button>
+            </div>
+
+            <!-- Banner -->
+            <div class="p-3.5 rounded-2xl border border-indigo-500/25 bg-indigo-500/5 dark:bg-indigo-500/10 text-xs text-slate-700 dark:text-neutral-300 space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+                  <i data-lucide="scissors" class="w-4 h-4"></i>
+                  <span>Two-Script Routing &amp; File Owner Guarantee</span>
+                </div>
+                <a href="https://docs.google.com/spreadsheets/d/1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY/edit" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#333] text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                  <span>Open Bulk_SOA_Extractions Sheet</span>
+                </a>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] leading-relaxed">
+                <div class="p-2.5 rounded-xl bg-white/80 dark:bg-[#141414]/80 border border-emerald-500/25">
+                  <span class="font-bold text-emerald-700 dark:text-emerald-400">Listed &amp; Active Accounts (Route 1A):</span>
+                  Splits PDF and uploads via <strong>Untouched Script #1</strong> (regular RBP Drive folder, owned by Script #1's Drive Owner) + appends <code>Request Bill Payments</code> + logs full extraction to <code>Bulk_SOA_Extractions</code> &amp; <code>AI_SOA_Extractions</code>.
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/80 dark:bg-[#141414]/80 border border-amber-500/25">
+                  <span class="font-bold text-amber-700 dark:text-amber-400">Unlisted or Inactive Accounts:</span>
+                  <strong>NEVER calls Script #1</strong>. Uploads split PDF via Script #2 into its own dedicated folder (<code>APEC Bulk Unlisted SOAs</code>, auto-created on first run) + logs full extraction to <code>Bulk_SOA_Extractions</code> only.
+                </div>
+              </div>
+            </div>
+
+            <!-- Upload + Defaults + Unlisted Folder Config -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <!-- Upload & Defaults -->
+              <div class="lg:col-span-2 p-4 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#262626] space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400">
+                    1. Upload Scanned Multi-SOA PDF &amp; Batch Defaults
+                  </h4>
+                  <span id="bsiBatchIdBadge" class="text-[11px] font-mono text-slate-500 dark:text-neutral-400"></span>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <label class="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-indigo-400/50 hover:border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20 text-xs font-semibold text-indigo-700 dark:text-indigo-300 cursor-pointer transition-colors">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span id="bsiFileLabel">Select Multi-SOA Scanned PDF (2–3 pages per SOA)</span>
+                    <input id="bsiPdfInput" type="file" accept="application/pdf,.pdf" class="hidden" onchange="handleBsiPdfSelected(event)" />
+                  </label>
+                  <button type="button" id="bsiRescanBtn" onclick="runBsiBoundaryScan()" class="hidden px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
+                    Re-Scan Boundaries
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-neutral-400 mb-1">Default Bill Month</label>
+                    <select id="bsiDefaultMonth" onchange="bsiUpdateDefaults()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] text-xs font-semibold text-slate-800 dark:text-white">
+                      <option value="January">January</option><option value="February">February</option><option value="March">March</option>
+                      <option value="April">April</option><option value="May">May</option><option value="June">June</option>
+                      <option value="July">July</option><option value="August">August</option><option value="September">September</option>
+                      <option value="October">October</option><option value="November">November</option><option value="December">December</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-neutral-400 mb-1">Default Bill Year</label>
+                    <input id="bsiDefaultYear" type="text" maxlength="4" onchange="bsiUpdateDefaults()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] text-xs font-mono font-semibold text-slate-800 dark:text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-neutral-400 mb-1">Biller Hint</label>
+                    <input id="bsiDefaultBiller" type="text" value="Meralco" onchange="bsiUpdateDefaults()" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] text-xs font-semibold text-slate-800 dark:text-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 dark:text-neutral-400 mb-1">Max Pages</label>
+                    <div id="bsiPageCountLabel" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#2e2e2e] text-xs font-mono text-slate-600 dark:text-neutral-300">No file</div>
+                  </div>
+                </div>
+                <div id="bsiScanStatusBox" class="hidden p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-xs text-indigo-800 dark:text-indigo-200 flex items-center justify-between gap-2">
+                  <span id="bsiScanStatusText">Scanning pages...</span>
+                  <span id="bsiScanProgressPct" class="font-mono font-bold">0%</span>
+                </div>
+              </div>
+
+              <!-- Dedicated Unlisted Folder & Sheet Setup -->
+              <div class="p-4 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#262626] space-y-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-neutral-400 flex items-center gap-1.5">
+                    <i data-lucide="folder-cog" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span>Unlisted SOAs Folder</span>
+                  </h4>
+                  <a id="bsiUnlistedFolderLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    Open Folder &nearr;
+                  </a>
+                </div>
+                <p class="text-[11px] text-slate-500 dark:text-neutral-400 leading-snug">
+                  No prep needed: Script #2 auto-creates <strong>APEC Bulk Unlisted SOAs</strong> on first run, or paste a custom Drive folder URL/ID below.
+                </p>
+                <input id="bsiCustomFolderInput" type="text" placeholder="Optional: Paste Google Drive Folder URL or ID" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] text-[11px] font-mono text-slate-800 dark:text-white" />
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="handleBsiSaveFolder()" class="flex-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer">
+                    Save / Verify Folder
+                  </button>
+                  <button type="button" onclick="handleBsiInitSheet()" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-[11px] font-bold cursor-pointer">
+                    Init Bulk Sheet
+                  </button>
+                </div>
+                <div id="bsiFolderMsg" class="hidden text-[11px] p-2 rounded-lg"></div>
+              </div>
+            </div>
+
+            <!-- Summary KPIs & Batch Execution Toolbar -->
+            <div id="bsiToolbarSection" class="hidden space-y-3">
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+                <div class="p-3 rounded-xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-[#262626]">
+                  <div class="text-[10px] font-bold uppercase text-slate-400">Detected SOAs</div>
+                  <div id="bsiStatTotal" class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/25">
+                  <div class="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400">Active &rarr; Route 1A</div>
+                  <div id="bsiStatListed" class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25">
+                  <div class="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">Unlisted &rarr; Own Folder</div>
+                  <div id="bsiStatUnlisted" class="text-lg font-extrabold text-amber-700 dark:text-amber-300 mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-500/5 border border-rose-500/25">
+                  <div class="text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">Inactive / Duplicates</div>
+                  <div id="bsiStatFlagged" class="text-lg font-extrabold text-rose-700 dark:text-rose-300 mt-0.5">0</div>
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-500/5 border border-indigo-500/25">
+                  <div class="text-[10px] font-bold uppercase text-indigo-600 dark:text-indigo-400">Selected to Run</div>
+                  <div id="bsiStatSelected" class="text-lg font-extrabold text-indigo-700 dark:text-indigo-300 mt-0.5">0</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-[#161616] border border-slate-200 dark:border-[#262626]">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="bsiSelectAllNonDuplicates()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-[#222] border border-slate-300 dark:border-[#383838] text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 cursor-pointer">
+                    Select Non-Duplicates
+                  </button>
+                  <button type="button" onclick="bsiDownloadSplitZip()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#222] border border-slate-300 dark:border-[#383838] text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="archive" class="w-3.5 h-3.5 text-indigo-500"></i>
+                    <span>Download Split ZIP</span>
+                  </button>
+                  <button type="button" onclick="bsiExportCsv()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-[#222] border border-slate-300 dark:border-[#383838] text-xs font-semibold text-slate-700 dark:text-neutral-200 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500"></i>
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="bsiRunBtn" onclick="bsiRunBatchQueue(false)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer">
+                    <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    <span>Run Selected SOAs</span>
+                  </button>
+                  <button type="button" id="bsiPauseBtn" onclick="bsiTogglePause()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">
+                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span id="bsiPauseBtnLabel">Pause</span>
+                  </button>
+                  <button type="button" id="bsiRetryFailedBtn" onclick="bsiRunBatchQueue(true)" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Retry Failed</span>
+                  </button>
+                </div>
+              </div>
+              <div id="bsiRunBanner" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
+            </div>
+
+            <!-- Interactive Split Review Cards -->
+            <div id="bsiChunksContainer" class="space-y-3"></div>
+          </div>
+
+          <!-- Full-Size Scanned Page Preview Modal -->
+          <div id="bsiPagePreviewModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onclick="if(event.target===this)bsiClosePageModal()">
+            <div class="bg-white dark:bg-[#181818] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 dark:border-[#333] shadow-2xl">
+              <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-[#2a2a2a]">
+                <span id="bsiPageModalTitle" class="text-xs font-bold text-slate-800 dark:text-white">Page Preview</span>
+                <button type="button" onclick="bsiClosePageModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#2a2a2a] text-slate-500 cursor-pointer">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="p-4 overflow-auto flex justify-center bg-slate-100 dark:bg-[#101010]">
+                <img id="bsiPageModalImg" src="" alt="Scanned SOA page preview" class="max-w-full h-auto rounded-lg shadow" />
+              </div>
             </div>
           </div>
 
@@ -7519,6 +7741,29 @@ function ensureOneTimePaymentHeaders(sheet) {
       if (typeof updateOneTimeNavBadge === "function") updateOneTimeNavBadge();
       // === [END ONE-TIME BILL PAYMENT VISIBILITY] ===
 
+      // === [BATCH SOA INTAKE VISIBILITY (SUBADMIN_BATCH_UPLOAD)] ===
+      const canAccessBatchSoa = isAdminOrSub || hasUserPermission(currentUser, "SUBADMIN_BATCH_UPLOAD");
+      const tabBtnBatchSoa = document.getElementById("tabBtn-batch-soa-intake");
+      if (tabBtnBatchSoa) {
+        if (canAccessBatchSoa) {
+          tabBtnBatchSoa.classList.remove("hidden");
+          tabBtnBatchSoa.classList.add("inline-flex");
+        } else {
+          tabBtnBatchSoa.classList.add("hidden");
+          tabBtnBatchSoa.classList.remove("inline-flex");
+        }
+      }
+      const overviewBatchSoaCard = document.getElementById("overviewBatchSoaCard");
+      if (overviewBatchSoaCard) {
+        if (canAccessBatchSoa) {
+          overviewBatchSoaCard.classList.remove("hidden");
+          overviewBatchSoaCard.classList.add("flex");
+        } else {
+          overviewBatchSoaCard.classList.add("hidden");
+          overviewBatchSoaCard.classList.remove("flex");
+        }
+      }
+
       if (canViewAllOrGroupPay && adminPaymentScopeWrapper) {
         adminPaymentScopeWrapper.classList.remove("hidden");
         adminPaymentScopeWrapper.classList.add("flex");
@@ -7715,8 +7960,11 @@ function ensureOneTimePaymentHeaders(sheet) {
       if ((tabId === "one-time-payment" || tabId === "one-time-status") && !isAdminOrSub && !hasUserPermission(currentUser, "EXP_ONETIME_PAYMENT")) {
         tabId = "overview";
       }
+      if (tabId === "batch-soa-intake" && !isAdminOrSub && !hasUserPermission(currentUser, "SUBADMIN_BATCH_UPLOAD")) {
+        tabId = "overview";
+      }
       currentTab = tabId;
-      const tabs = ["overview", "enroll-bill", "enroll-status", "one-time-payment", "one-time-status", "request-payment", "payment-status", "user-management", "account-management", "admin-actions", "report-user-activity", "report-account-history", "report-due-lapsed"];
+      const tabs = ["overview", "enroll-bill", "enroll-status", "one-time-payment", "one-time-status", "batch-soa-intake", "request-payment", "payment-status", "user-management", "account-management", "admin-actions", "report-user-activity", "report-account-history", "report-due-lapsed"];
       
       tabs.forEach(t => {
         const content = document.getElementById("tabContent-" + t);
@@ -7755,6 +8003,9 @@ function ensureOneTimePaymentHeaders(sheet) {
       } else if (tabId === "payment-status") {
         renderBillPaymentTable();
         syncLivePaymentRequestsFromGSheet(false);
+      } else if (tabId === "batch-soa-intake") {
+        if (typeof initBatchSoaIntakeUi === "function") initBatchSoaIntakeUi();
+        refreshReportSourcesNow("batch-soa-intake");
       } else if (tabId === "user-management") {
         renderUserManagementTable();
       } else if (tabId === "account-management") {
@@ -9556,11 +9807,18 @@ function ensureOneTimePaymentHeaders(sheet) {
         "//   2. Announcements",
         "//   3. Text-Only Cell Edits in \"Bill Sub WebApp Requests\" (Billing & Enrollment Details)",
         "//   4. Dedicated Free AI Statement Extractions (\"" + targetTab + "\") Keyed by Request ID (Col A)",
+        "//   5. Running Historical Account Status (\"Account_Status_History\") — Append-only on UserData workbook",
+        "//   6. Direct Read-Only Bills Processing V2027 Feed (?action=getIrV2027) from \"Utility Bill V2027\"",
+        "//   7. Batch SOA Intake & Splitting (\"Bulk_SOA_Extractions\" + Dedicated Unlisted Folder \"APEC Bulk Unlisted SOAs\")",
         "// ============================================================================",
         "var USER_DATA_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';",
         "var UTILITY_SPREADSHEET_ID = '1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA';",
         "var AI_EXTRACTION_SPREADSHEET_ID = '" + targetId + "';",
         "var AI_EXTRACTION_SHEET_NAME = '" + targetTab + "';",
+        "var BULK_SOA_SHEET_NAME = 'Bulk_SOA_Extractions';",
+        "var DEFAULT_BULK_UNLISTED_FOLDER_NAME = 'APEC Bulk Unlisted SOAs';",
+        "var BULK_UNLISTED_FOLDER_PROP_KEY = 'BULK_UNLISTED_SOA_FOLDER_ID';",
+        "var BILLS_PROCESSING_V2027_SPREADSHEET_ID = '1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc';",
         "",
         "function getUserSpreadsheet(customId) {",
         "  try { return SpreadsheetApp.openById(customId || USER_DATA_SPREADSHEET_ID); } catch (e) { return SpreadsheetApp.getActiveSpreadsheet(); }",
@@ -9598,6 +9856,57 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  }",
         "}",
         "",
+        "function ensureBulkSoaHeaders(sheet) {",
+        "  var headers = [",
+        "    'Batch ID', 'Split ID', 'Processed At', 'Processed By', 'Source PDF Name', 'Page Range',",
+        "    'Account List Status', 'Routing Decision', 'Account Number / SIN', 'Biller', 'Site',",
+        "    'Bill Month', 'Bill Year', 'Cycle From', 'Cycle To', 'Due Date',",
+        "    'Consumption', 'Arrears', 'Current Amount', 'Total Amount', 'Amount Before Due',",
+        "    'Request ID (if 1A)', 'Split PDF Drive Link', 'Split PDF File Owner', 'Duplicate Check / Notes'",
+        "  ];",
+        "  if (sheet.getLastRow() === 0) {",
+        "    sheet.appendRow(headers);",
+        "    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e0e7ff');",
+        "    sheet.setFrozenRows(1);",
+        "    sheet.getRange('I:I').setNumberFormat('@');",
+        "    return;",
+        "  }",
+        "  var firstCell = String(sheet.getRange(1, 1).getValue() || '').trim();",
+        "  if (firstCell !== 'Batch ID') {",
+        "    sheet.insertRowBefore(1);",
+        "    sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#e0e7ff');",
+        "    sheet.setFrozenRows(1);",
+        "  }",
+        "  sheet.getRange('I:I').setNumberFormat('@');",
+        "}",
+        "",
+        "function resolveBulkUnlistedFolderOnce(customFolderId) {",
+        "  var props = PropertiesService.getScriptProperties();",
+        "  var candidateId = String(customFolderId || props.getProperty(BULK_UNLISTED_FOLDER_PROP_KEY) || '').trim();",
+        "  if (candidateId) {",
+        "    var m = candidateId.match(/\\/folders\\/([a-zA-Z0-9_-]{10,})/);",
+        "    if (m && m[1]) candidateId = m[1];",
+        "    try {",
+        "      var existingById = DriveApp.getFolderById(candidateId);",
+        "      if (existingById && !existingById.isTrashed()) {",
+        "        props.setProperty(BULK_UNLISTED_FOLDER_PROP_KEY, existingById.getId());",
+        "        return existingById;",
+        "      }",
+        "    } catch (e) {}",
+        "  }",
+        "  var rootIter = DriveApp.getRootFolder().getFoldersByName(DEFAULT_BULK_UNLISTED_FOLDER_NAME);",
+        "  while (rootIter.hasNext()) {",
+        "    var f = rootIter.next();",
+        "    if (!f.isTrashed()) {",
+        "      props.setProperty(BULK_UNLISTED_FOLDER_PROP_KEY, f.getId());",
+        "      return f;",
+        "    }",
+        "  }",
+        "  var created = DriveApp.getRootFolder().createFolder(DEFAULT_BULK_UNLISTED_FOLDER_NAME);",
+        "  props.setProperty(BULK_UNLISTED_FOLDER_PROP_KEY, created.getId());",
+        "  return created;",
+        "}",
+        "",
         "var ACCOUNT_STATUS_HISTORY_SHEET_NAME = 'Account_Status_History';",
         "",
         "function ensureAccountStatusHistorySheet(ss) {",
@@ -9617,14 +9926,161 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  var aiSs = getAiSpreadsheet();",
         "  var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);",
         "  ensureAiExtractionHeaders(aiSheet);",
+        "  var bulkSheet = aiSs.getSheetByName(BULK_SOA_SHEET_NAME) || aiSs.insertSheet(BULK_SOA_SHEET_NAME);",
+        "  ensureBulkSoaHeaders(bulkSheet);",
+        "  var bulkFolder = resolveBulkUnlistedFolderOnce();",
         "  var utilSs = getUtilitySpreadsheet();",
         "  var otpSheet = utilSs.getSheetByName('One Time Bill Payments') || utilSs.insertSheet('One Time Bill Payments');",
         "  var folder = DriveApp.getFolderById('1u7lR6OCbzoYfmLXe4TGeQ2LyGJiLHDa5');",
-        "  Logger.log('Authorized Sheets & Drive Folder: ' + folder.getName() + ' | Status Tab: ' + statusSheet.getName() + ' | One-Time Tab: ' + otpSheet.getName());",
+        "  Logger.log('Authorized Sheets & Drive Folders: ' + folder.getName() + ' | Bulk Unlisted: ' + bulkFolder.getName() + ' (' + bulkFolder.getId() + ') | Status Tab: ' + statusSheet.getName() + ' | One-Time Tab: ' + otpSheet.getName());",
         "  return aiSheet.getName();",
         "}",
         "",
+        "function readV2027DirectFeed(forceRefresh) {",
+        "  var CACHE_PREFIX = 'v2027_direct_feed_v2_';",
+        "  var CACHE_TTL_SEC = 60;",
+        "  var CHUNK_SIZE = 85000;",
+        "  var cache = CacheService.getScriptCache();",
+        "  if (!forceRefresh) {",
+        "    try {",
+        "      var metaRaw = cache.get(CACHE_PREFIX + 'meta');",
+        "      if (metaRaw) {",
+        "        var meta = JSON.parse(metaRaw);",
+        "        if (meta && meta.chunks > 0) {",
+        "          var keys = [];",
+        "          for (var ci = 0; ci < meta.chunks; ci++) keys.push(CACHE_PREFIX + 'c' + ci);",
+        "          var parts = cache.getAll(keys);",
+        "          var assembled = '';",
+        "          var complete = true;",
+        "          for (var cj = 0; cj < keys.length; cj++) { if (!parts[keys[cj]]) { complete = false; break; } assembled += parts[keys[cj]]; }",
+        "          if (complete && assembled) return assembled;",
+        "        }",
+        "      }",
+        "    } catch (cacheReadErr) {}",
+        "  }",
+        "  var BILL_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];",
+        "  function parseMonthIndex(raw) { var s = String(raw || '').trim().toLowerCase(); if (!s) return -1; for (var i = 0; i < BILL_MONTHS.length; i++) { if (BILL_MONTHS[i].toLowerCase() === s || BILL_MONTHS[i].slice(0, 3).toLowerCase() === s) return i; } return -1; }",
+        "  function normAcc(acc) { return String(acc || '').split('_')[0].trim().toLowerCase().replace(/^0+(?=\\d)/, ''); }",
+        "  function acctYmKey(acc, yr, mIdx) { var a = normAcc(acc); return (!a || isNaN(yr) || mIdx < 0 || mIdx > 11) ? '' : (yr + '|' + mIdx + '|' + a); }",
+        "  function headerMap(headerRow) { var map = {}; for (var i = 0; i < headerRow.length; i++) { var norm = String(headerRow[i] || '').trim().toLowerCase().replace(/[^a-z0-9]/g, ''); if (norm && map[norm] === undefined) map[norm] = i; } return map; }",
+        "  function colIdx(hMap, names, fallback) { for (var i = 0; i < names.length; i++) { if (hMap[names[i]] !== undefined) return hMap[names[i]]; } return fallback; }",
+        "  function valAt(row, idx) { return (idx >= 0 && idx < row.length) ? String(row[idx] || '').trim() : ''; }",
+        "  var ss = SpreadsheetApp.openById(BILLS_PROCESSING_V2027_SPREADSHEET_ID);",
+        "  var cvByRfp = {};",
+        "  var cvSheet = ss.getSheetByName('CV_OR');",
+        "  if (cvSheet && cvSheet.getLastRow() >= 2) {",
+        "    var cvVals = cvSheet.getDataRange().getDisplayValues();",
+        "    var cvH = headerMap(cvVals[0]);",
+        "    var iCvRfp = colIdx(cvH, ['rfpno', 'rfpnumber', 'rfp'], 1);",
+        "    var iCvNo = colIdx(cvH, ['cvno', 'cvnumber', 'cv'], 2);",
+        "    var iCvDate = colIdx(cvH, ['cvdate'], 3);",
+        "    var iRcptDate = colIdx(cvH, ['receiptdate', 'ordate', 'datepaid'], 5);",
+        "    for (var r = 1; r < cvVals.length; r++) {",
+        "      var rfpKey = valAt(cvVals[r], iCvRfp).toUpperCase(); if (!rfpKey) continue;",
+        "      var existingCv = cvByRfp[rfpKey] || { cvNo: '', cvDate: '', receiptDate: '' };",
+        "      var cNo = valAt(cvVals[r], iCvNo); var cDate = valAt(cvVals[r], iCvDate); var rDate = valAt(cvVals[r], iRcptDate);",
+        "      if (cNo && !existingCv.cvNo) existingCv.cvNo = cNo; if (cDate && !existingCv.cvDate) existingCv.cvDate = cDate; if (rDate && !existingCv.receiptDate) existingCv.receiptDate = rDate;",
+        "      cvByRfp[rfpKey] = existingCv;",
+        "    }",
+        "  }",
+        "  var soaById = {}; var soaByAcctYm = {}; var soaList = [];",
+        "  var soaSheet = ss.getSheetByName('SOA');",
+        "  if (soaSheet && soaSheet.getLastRow() >= 2) {",
+        "    var soaVals = soaSheet.getDataRange().getDisplayValues();",
+        "    var soaH = headerMap(soaVals[0]);",
+        "    var iSId = colIdx(soaH, ['soaid', 'requestid', 'reqid'], 0); var iSType = colIdx(soaH, ['type', 'transactiontype'], 1);",
+        "    var iSYear = colIdx(soaH, ['year', 'billyear'], 2); var iSMonth = colIdx(soaH, ['month', 'billmonth'], 3);",
+        "    var iSAcc = colIdx(soaH, ['accountno', 'accountnumber'], 4); var iSFrom = colIdx(soaH, ['from', 'datefrom'], 7);",
+        "    var iSTo = colIdx(soaH, ['to', 'dateto'], 8); var iSDue = colIdx(soaH, ['duedate', 'due'], 9);",
+        "    var iSCons = colIdx(soaH, ['consumption'], 11); var iSTotal = colIdx(soaH, ['totaldue', 'amount', 'currentdue'], 15); var iSDefer = colIdx(soaH, ['deferstatus'], 19);",
+        "    for (var s = 1; s < soaVals.length; s++) {",
+        "      var sType = valAt(soaVals[s], iSType); var sId = valAt(soaVals[s], iSId);",
+        "      if (sType && !/^bills?$/i.test(sType) && !/^REQ-/i.test(sId)) continue;",
+        "      var sAcc = valAt(soaVals[s], iSAcc); var sYr = parseInt(valAt(soaVals[s], iSYear), 10); var sMIdx = parseMonthIndex(valAt(soaVals[s], iSMonth)); var sDefer = valAt(soaVals[s], iSDefer);",
+        "      if (/^(cancel(led)?|removed)$/i.test(sDefer)) continue;",
+        "      var sObj = { requestId: sId, accountNumber: sAcc, year: sYr, monthIndex: sMIdx, dateFrom: valAt(soaVals[s], iSFrom), dateTo: valAt(soaVals[s], iSTo), dueDate: valAt(soaVals[s], iSDue), consumption: valAt(soaVals[s], iSCons), amount: valAt(soaVals[s], iSTotal), deferStatus: sDefer };",
+        "      if (sId) soaById[sId.toUpperCase()] = sObj; var sKey = acctYmKey(sAcc, sYr, sMIdx); if (sKey && !soaByAcctYm[sKey]) soaByAcctYm[sKey] = sObj; soaList.push(sObj);",
+        "    }",
+        "  }",
+        "  var onlineById = {}; var onlineByAcctYm = {}; var onlineList = [];",
+        "  var opSheet = ss.getSheetByName('Online_Payment');",
+        "  if (opSheet && opSheet.getLastRow() >= 2) {",
+        "    var opVals = opSheet.getDataRange().getDisplayValues();",
+        "    var opH = headerMap(opVals[0]);",
+        "    var iOId = colIdx(opH, ['soaid', 'requestid', 'reqid'], 0); var iOAcc = colIdx(opH, ['accountno', 'accountnumber'], 1);",
+        "    var iODue = colIdx(opH, ['duedate', 'due'], 2); var iOTotal = colIdx(opH, ['totaldue'], 4); var iOPayType = colIdx(opH, ['paytype'], 5);",
+        "    var iOStatus = colIdx(opH, ['status'], 6); var iOPayDate = colIdx(opH, ['paymentdate', 'paydate'], 9); var iOActual = colIdx(opH, ['actualamountpaid', 'amount'], 10);",
+        "    var iOType = colIdx(opH, ['type', 'transactiontype'], 18); var iOYear = colIdx(opH, ['year'], 19); var iOMonth = colIdx(opH, ['month'], 20);",
+        "    for (var o = 1; o < opVals.length; o++) {",
+        "      var oSt = valAt(opVals[o], iOStatus); if (/^(cancel(led)?|removed)$/i.test(oSt)) continue;",
+        "      var oId = valAt(opVals[o], iOId); var oType = valAt(opVals[o], iOType); if (oType && !/^bills?$/i.test(oType) && !/^REQ-/i.test(oId)) continue;",
+        "      var oAcc = valAt(opVals[o], iOAcc); var oYr = parseInt(valAt(opVals[o], iOYear), 10); var oMIdx = parseMonthIndex(valAt(opVals[o], iOMonth));",
+        "      var oObj = { requestId: oId, accountNumber: oAcc, year: oYr, monthIndex: oMIdx, dueDate: valAt(opVals[o], iODue), amount: valAt(opVals[o], iOActual) || valAt(opVals[o], iOTotal), payType: valAt(opVals[o], iOPayType) || 'Online Payment', status: oSt, paymentDate: valAt(opVals[o], iOPayDate) };",
+        "      if (oId) onlineById[oId.toUpperCase()] = oObj; var oKey = acctYmKey(oAcc, oYr, oMIdx); if (oKey && !onlineByAcctYm[oKey]) onlineByAcctYm[oKey] = oObj; onlineList.push(oObj);",
+        "    }",
+        "  }",
+        "  var records = []; var emittedReqIds = {}; var emittedAcctYm = {};",
+        "  var rfpSheet = ss.getSheetByName('RFP_Request');",
+        "  if (rfpSheet && rfpSheet.getLastRow() >= 2) {",
+        "    var rfpVals = rfpSheet.getDataRange().getDisplayValues();",
+        "    var rfpH = headerMap(rfpVals[0]);",
+        "    var iRId = colIdx(rfpH, ['requestid', 'reqid'], 0); var iRAcc = colIdx(rfpH, ['accountno', 'accountnumber'], 1);",
+        "    var iRYear = colIdx(rfpH, ['year'], 2); var iRMonth = colIdx(rfpH, ['month'], 3); var iRTx = colIdx(rfpH, ['transactiontype', 'type'], 4);",
+        "    var iRPayType = colIdx(rfpH, ['paytype'], 7); var iRNo = colIdx(rfpH, ['rfpno', 'rfpnumber'], 8); var iRDate = colIdx(rfpH, ['rfpdate'], 9);",
+        "    var iRAmt = colIdx(rfpH, ['rfpamount', 'amount'], 10); var iRCancel = colIdx(rfpH, ['rfpcancel', 'cancel'], 11); var iRStatus = colIdx(rfpH, ['rfpstatus', 'status'], 12);",
+        "    var iRCvNo = colIdx(rfpH, ['cvnumber', 'cvno'], 13); var iRCvDate = colIdx(rfpH, ['cvdate'], 14); var iRPayDate = colIdx(rfpH, ['paymentdate', 'paydate'], 15);",
+        "    for (var k = 1; k < rfpVals.length; k++) {",
+        "      var rCancel = valAt(rfpVals[k], iRCancel); var rStatus = valAt(rfpVals[k], iRStatus);",
+        "      if (/cancel|removed/i.test(rCancel) || /^(cancel(led)?|removed)$/i.test(rStatus)) continue;",
+        "      var rId = valAt(rfpVals[k], iRId); var rTx = valAt(rfpVals[k], iRTx); if (rTx && !/^bills?$/i.test(rTx) && !/^REQ-/i.test(rId)) continue;",
+        "      var rAcc = valAt(rfpVals[k], iRAcc); var rYr = parseInt(valAt(rfpVals[k], iRYear), 10); var rMIdx = parseMonthIndex(valAt(rfpVals[k], iRMonth));",
+        "      if (!rAcc || isNaN(rYr) || rMIdx < 0) continue;",
+        "      var rIdKey = rId ? rId.toUpperCase() : ''; var rAcctYm = acctYmKey(rAcc, rYr, rMIdx);",
+        "      var soaHit = (rIdKey && soaById[rIdKey]) || (rAcctYm && soaByAcctYm[rAcctYm]) || null;",
+        "      var opHit = (rIdKey && onlineById[rIdKey]) || (rAcctYm && onlineByAcctYm[rAcctYm]) || null;",
+        "      var rfpNo = valAt(rfpVals[k], iRNo); var cvHit = rfpNo ? cvByRfp[rfpNo.toUpperCase()] : null;",
+        "      var cvNo = valAt(rfpVals[k], iRCvNo) || (cvHit ? cvHit.cvNo : ''); var cvDate = valAt(rfpVals[k], iRCvDate) || (cvHit ? cvHit.cvDate : '');",
+        "      var payDate = valAt(rfpVals[k], iRPayDate) || (opHit ? opHit.paymentDate : '') || (cvHit ? cvHit.receiptDate : '');",
+        "      var resolvedStatus = payDate ? (rStatus && /paid/i.test(rStatus) ? rStatus : 'PAID') : (cvNo || cvDate) ? 'CHEQUE REL' : (rStatus || (rfpNo ? 'WITH RFP' : 'UNDER REVIEW'));",
+        "      records.push([rId, rAcc, rYr, rMIdx, (soaHit ? soaHit.dueDate : '') || (opHit ? opHit.dueDate : ''), soaHit ? soaHit.dateFrom : '', soaHit ? soaHit.dateTo : '', valAt(rfpVals[k], iRAmt) || (soaHit ? soaHit.amount : '') || (opHit ? opHit.amount : ''), soaHit ? soaHit.consumption : '', valAt(rfpVals[k], iRPayType) || (opHit ? opHit.payType : ''), rfpNo, valAt(rfpVals[k], iRDate), cvNo, cvDate, payDate, resolvedStatus]);",
+        "      if (rIdKey) emittedReqIds[rIdKey] = true; if (rAcctYm) emittedAcctYm[rAcctYm] = true;",
+        "    }",
+        "  }",
+        "  for (var m = 0; m < onlineList.length; m++) {",
+        "    var op = onlineList[m]; if (!op.accountNumber || isNaN(op.year) || op.monthIndex < 0) continue;",
+        "    var opIdKey = op.requestId ? op.requestId.toUpperCase() : ''; var opKey = acctYmKey(op.accountNumber, op.year, op.monthIndex);",
+        "    if ((opIdKey && emittedReqIds[opIdKey]) || (opKey && emittedAcctYm[opKey])) continue;",
+        "    var sHit = (opIdKey && soaById[opIdKey]) || (opKey && soaByAcctYm[opKey]) || null;",
+        "    var opResolvedStatus = op.paymentDate ? 'PAID' : (op.status && /paid/i.test(op.status) ? 'PAID' : 'UNDER REVIEW');",
+        "    records.push([op.requestId, op.accountNumber, op.year, op.monthIndex, op.dueDate || (sHit ? sHit.dueDate : ''), sHit ? sHit.dateFrom : '', sHit ? sHit.dateTo : '', op.amount || (sHit ? sHit.amount : ''), sHit ? sHit.consumption : '', op.payType || 'Online Payment', '', '', '', '', op.paymentDate, opResolvedStatus]);",
+        "    if (opIdKey) emittedReqIds[opIdKey] = true; if (opKey) emittedAcctYm[opKey] = true;",
+        "  }",
+        "  for (var si = 0; si < soaList.length; si++) {",
+        "    var soa = soaList[si]; if (!soa.accountNumber || isNaN(soa.year) || soa.monthIndex < 0) continue;",
+        "    var soaIdKey = soa.requestId ? soa.requestId.toUpperCase() : ''; var soaKey = acctYmKey(soa.accountNumber, soa.year, soa.monthIndex);",
+        "    if ((soaIdKey && emittedReqIds[soaIdKey]) || (soaKey && emittedAcctYm[soaKey])) continue;",
+        "    records.push([soa.requestId, soa.accountNumber, soa.year, soa.monthIndex, soa.dueDate, soa.dateFrom, soa.dateTo, soa.amount, soa.consumption, 'SOA Logged', '', '', '', '', '', 'UNDER REVIEW']);",
+        "    if (soaIdKey) emittedReqIds[soaIdKey] = true; if (soaKey) emittedAcctYm[soaKey] = true;",
+        "  }",
+        "  var payload = JSON.stringify({ status: 'success', source: 'Utility Bill V2027 Direct', scriptVersion: 'v3.9.0-batch-soa-intake', count: records.length, records: records });",
+        "  try {",
+        "    var chunkCount = Math.ceil(payload.length / CHUNK_SIZE); var toPut = {}; toPut[CACHE_PREFIX + 'meta'] = JSON.stringify({ chunks: chunkCount });",
+        "    for (var p = 0; p < chunkCount; p++) toPut[CACHE_PREFIX + 'c' + p] = payload.slice(p * CHUNK_SIZE, (p + 1) * CHUNK_SIZE);",
+        "    cache.putAll(toPut, CACHE_TTL_SEC);",
+        "  } catch (cacheWriteErr) {}",
+        "  return payload;",
+        "}",
+        "",
         "function doGet(e) {",
+        "  var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action).trim() : '';",
+        "  if (action === 'getIrV2027') {",
+        "    try {",
+        "      var forceRefresh = Boolean(e && e.parameter && (e.parameter.force === '1' || e.parameter.force === 'true'));",
+        "      return ContentService.createTextOutput(readV2027DirectFeed(forceRefresh)).setMimeType(ContentService.MimeType.JSON);",
+        "    } catch (feedErr) {",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Failed to read Utility Bill V2027: ' + feedErr.toString() })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "  }",
         "  var ss = getUserSpreadsheet();",
         "  var userSheet = ss.getSheetByName('UserData') || ss.getSheets()[0];",
         "  var annSheet = ss.getSheetByName('Announcements') || ss.insertSheet('Announcements');",
@@ -9632,17 +10088,24 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  var aiSs = getAiSpreadsheet();",
         "  var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);",
         "  ensureAiExtractionHeaders(aiSheet);",
+        "  var bulkSheet = aiSs.getSheetByName(BULK_SOA_SHEET_NAME);",
+        "  var bulkFolderId = String(PropertiesService.getScriptProperties().getProperty(BULK_UNLISTED_FOLDER_PROP_KEY) || '').trim();",
         "  return ContentService.createTextOutput(JSON.stringify({",
         "    status: 'success',",
-        "    scriptVersion: 'v3.7.0-account-status-history',",
-        "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions w/ SIN Match & One-Time Bill Payment)',",
+        "    scriptVersion: 'v3.9.0-batch-soa-intake',",
+        "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',",
         "    oneTimePaymentEnabled: true,",
         "    oneTimeSequentialUploadEnabled: true,",
         "    accountStatusHistoryEnabled: true,",
+        "    directV2027FeedEnabled: true,",
+        "    batchSoaIntakeEnabled: true,",
+        "    bulkUnlistedFolderId: bulkFolderId,",
+        "    bulkUnlistedFolderName: DEFAULT_BULK_UNLISTED_FOLDER_NAME,",
         "    userRows: userSheet ? userSheet.getLastRow() : 0,",
         "    announcementRows: annSheet ? annSheet.getLastRow() : 0,",
         "    accountStatusHistoryRows: statusSheet ? Math.max(0, statusSheet.getLastRow() - 1) : 0,",
-        "    aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0",
+        "    aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0,",
+        "    bulkSoaRows: bulkSheet ? Math.max(0, bulkSheet.getLastRow() - 1) : 0",
         "  })).setMimeType(ContentService.MimeType.JSON);",
         "}",
         "",
@@ -10025,6 +10488,89 @@ function ensureOneTimePaymentHeaders(sheet) {
         "      statusSheet.appendRow([nowIso, accText, normStatus, effDate, String(data.changedBy || 'Administrator'), String(data.reason || ''), String(data.site || ''), String(data.biller || '')]);",
         "      SpreadsheetApp.flush();",
         "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: 'appendAccountStatus', row: statusSheet.getLastRow(), accountNumber: data.accountNumber, newStatus: normStatus })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    // 11. Batch SOA Intake: Set or auto-resolve dedicated Unlisted SOAs Drive folder",
+        "    if (data.action === 'setBulkUnlistedFolder') {",
+        "      var resolvedFolder = resolveBulkUnlistedFolderOnce(data.folderId || '');",
+        "      var ownerEmail = '';",
+        "      try { ownerEmail = resolvedFolder.getOwner() ? resolvedFolder.getOwner().getEmail() : Session.getEffectiveUser().getEmail(); } catch (e) {}",
+        "      return ContentService.createTextOutput(JSON.stringify({",
+        "        status: 'success', action: 'setBulkUnlistedFolder',",
+        "        folderId: resolvedFolder.getId(), folderName: resolvedFolder.getName(),",
+        "        folderUrl: resolvedFolder.getUrl(), ownerEmail: ownerEmail",
+        "      })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    // 12. Batch SOA Intake: Initialize Bulk_SOA_Extractions tab & dedicated Unlisted folder",
+        "    if (data.action === 'initBulkSoaSheet') {",
+        "      var bulkInitSs = getAiSpreadsheet(data.spreadsheetId);",
+        "      var bulkInitSheet = bulkInitSs.getSheetByName(BULK_SOA_SHEET_NAME) || bulkInitSs.insertSheet(BULK_SOA_SHEET_NAME);",
+        "      ensureBulkSoaHeaders(bulkInitSheet);",
+        "      var initFolder = resolveBulkUnlistedFolderOnce(data.folderId || '');",
+        "      return ContentService.createTextOutput(JSON.stringify({",
+        "        status: 'success', action: 'initBulkSoaSheet',",
+        "        sheetName: bulkInitSheet.getName(), rowCount: Math.max(0, bulkInitSheet.getLastRow() - 1),",
+        "        folderId: initFolder.getId(), folderName: initFolder.getName(), folderUrl: initFolder.getUrl()",
+        "      })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    // 13. Batch SOA Intake: Upload split PDF for Unlisted / Inactive accounts into dedicated folder",
+        "    if (data.action === 'uploadBulkUnlistedSoa' && data.fileBase64) {",
+        "      var targetBulkFolder = resolveBulkUnlistedFolderOnce(data.folderId || '');",
+        "      var rawB64 = String(data.fileBase64 || '');",
+        "      var cleanB64 = rawB64.indexOf(',') !== -1 ? rawB64.split(',')[1] : rawB64;",
+        "      var pdfBytes = Utilities.base64Decode(cleanB64);",
+        "      var safeName = String(data.fileName || ('UNLISTED_SOA_' + Date.now() + '.pdf')).replace(/[\\\\/:*?\"<>|]+/g, '_');",
+        "      var pdfBlob = Utilities.newBlob(pdfBytes, data.mimeType || 'application/pdf', safeName);",
+        "      var uploadedFile = targetBulkFolder.createFile(pdfBlob);",
+        "      try { uploadedFile.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (shareErr) {}",
+        "      var fileOwnerEmail = '';",
+        "      try { fileOwnerEmail = uploadedFile.getOwner() ? uploadedFile.getOwner().getEmail() : Session.getEffectiveUser().getEmail(); } catch (ownerErr) {}",
+        "      return ContentService.createTextOutput(JSON.stringify({",
+        "        status: 'success', action: 'uploadBulkUnlistedSoa',",
+        "        fileId: uploadedFile.getId(), fileName: uploadedFile.getName(),",
+        "        fileUrl: uploadedFile.getUrl(), folderId: targetBulkFolder.getId(),",
+        "        folderName: targetBulkFolder.getName(), folderUrl: targetBulkFolder.getUrl(),",
+        "        fileOwner: fileOwnerEmail || 'Script #2 Owner'",
+        "      })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    // 14. Batch SOA Intake: Append or upsert row in Bulk_SOA_Extractions (keyed by Split ID)",
+        "    if (data.action === 'saveBulkSoaExtraction' && data.splitId) {",
+        "      var bulkSs = getAiSpreadsheet(data.spreadsheetId);",
+        "      var bulkSheet = bulkSs.getSheetByName(BULK_SOA_SHEET_NAME) || bulkSs.insertSheet(BULK_SOA_SHEET_NAME);",
+        "      ensureBulkSoaHeaders(bulkSheet);",
+        "      var safeAccNo = String(data.accountNumber || '').replace(/^'+/, '').trim();",
+        "      var accCell = safeAccNo ? (\"'\" + safeAccNo) : '';",
+        "      var rowValues = [",
+        "        String(data.batchId || ''), String(data.splitId || ''), String(data.processedAt || new Date().toISOString()),",
+        "        String(data.processedBy || ''), String(data.sourcePdfName || ''), String(data.pageRange || ''),",
+        "        String(data.accountListStatus || ''), String(data.routingDecision || ''), accCell,",
+        "        String(data.biller || ''), String(data.site || ''), String(data.billMonth || ''), String(data.billYear || ''),",
+        "        String(data.cycleFrom || ''), String(data.cycleTo || ''), String(data.dueDate || ''),",
+        "        String(data.consumption || ''), String(data.arrears || ''), String(data.currentAmount || ''),",
+        "        String(data.totalAmount || ''), String(data.amountBeforeDue || ''), String(data.requestId || ''),",
+        "        String(data.splitPdfDriveLink || ''), String(data.splitPdfFileOwner || ''), String(data.notes || '')",
+        "      ];",
+        "      var targetSplitId = String(data.splitId).trim().toLowerCase();",
+        "      var lastR = bulkSheet.getLastRow();",
+        "      var existingRow = -1;",
+        "      if (lastR >= 2) {",
+        "        var splitIdCol = bulkSheet.getRange(2, 2, lastR - 1, 1).getValues();",
+        "        for (var bi = 0; bi < splitIdCol.length; bi++) {",
+        "          if (String(splitIdCol[bi][0] || '').trim().toLowerCase() === targetSplitId) { existingRow = bi + 2; break; }",
+        "        }",
+        "      }",
+        "      if (existingRow > 0) {",
+        "        bulkSheet.getRange(existingRow, 1, 1, rowValues.length).setValues([rowValues]);",
+        "        bulkSheet.getRange(existingRow, 9).setNumberFormat('@');",
+        "      } else {",
+        "        bulkSheet.appendRow(rowValues);",
+        "        bulkSheet.getRange(bulkSheet.getLastRow(), 9).setNumberFormat('@');",
+        "      }",
+        "      SpreadsheetApp.flush();",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: 'saveBulkSoaExtraction', splitId: data.splitId, row: existingRow > 0 ? existingRow : bulkSheet.getLastRow() })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
         "    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Unknown action: ' + String(data.action || '(none)') })).setMimeType(ContentService.MimeType.JSON);",
@@ -16776,7 +17322,7 @@ function ensureOneTimePaymentHeaders(sheet) {
 
     async function refreshReportSourcesNow(targetTab) {
       const scopeTab = targetTab || currentTab;
-      const iconId = scopeTab === "report-user-activity" ? "repUserRefreshIcon" : (scopeTab === "report-account-history" ? "repAcctRefreshIcon" : "repDueSyncIcon");
+      const iconId = scopeTab === "report-user-activity" ? "repUserRefreshIcon" : (scopeTab === "report-account-history" ? "repAcctRefreshIcon" : (scopeTab === "batch-soa-intake" ? "bsiSyncIcon" : "repDueSyncIcon"));
       const icon = document.getElementById(iconId);
       if (icon) icon.classList.add("animate-spin");
       try {
@@ -16791,7 +17337,7 @@ function ensureOneTimePaymentHeaders(sheet) {
             tasks.push(syncLiveOneTimePaymentsFromGSheet(false));
           }
         }
-        if (scopeTab === "report-due-lapsed" || scopeTab === "report-account-history") {
+        if (scopeTab === "report-due-lapsed" || scopeTab === "report-account-history" || scopeTab === "batch-soa-intake") {
           if (typeof syncLiveIrRfpReqFromGSheet === "function") {
             tasks.push(syncLiveIrRfpReqFromGSheet(false));
           }
@@ -16801,6 +17347,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         if (currentTab === "report-user-activity") renderUserActivityReport();
         if (currentTab === "report-account-history") renderAccountHistoryReport();
         if (currentTab === "report-due-lapsed" && typeof renderDueLapsedReport === "function") renderDueLapsedReport();
+        if (currentTab === "batch-soa-intake" && typeof bsiRecomputeAllChunks === "function") bsiRecomputeAllChunks();
         if (icon) setTimeout(() => icon.classList.remove("animate-spin"), 300);
       }
     }
@@ -20001,7 +20548,7 @@ function ensureOneTimePaymentHeaders(sheet) {
           } catch (directErr) {}
         }
 
-        // 1b. Seamless transition fallback: IR_RFPReqV2027 GViz tab if Apps Script v3.8.0 is not yet deployed
+        // 1b. Seamless transition fallback: IR_RFPReqV2027 GViz tab if Apps Script v3.8.1 is not yet deployed
         if (!v2027LoadedOk) {
           const v2027Res = await fetch(v2027GvizFallbackUrl).catch(() => null);
           if (v2027Res && v2027Res.ok) {
@@ -21994,6 +22541,991 @@ function ensureOneTimePaymentHeaders(sheet) {
           </div>
         </div>
       `;
+    }
+
+    // ========================================================
+    // BATCH SOA INTAKE & SPLITTING ENGINE (v3.9.0 STATIC PARITY)
+    // ========================================================
+    const BSI_MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const BSI_UNLISTED_FOLDER_KEY = "apechomes_bulk_unlisted_folder_id_v1";
+    const bsiState = {
+      initialized: false,
+      batchId: "",
+      sourceFileName: "",
+      sourcePdfBytes: null,
+      pages: [],
+      chunks: [],
+      defaults: { billMonth: BSI_MONTH_NAMES[new Date().getMonth()], billYear: String(new Date().getFullYear()), billerHint: "Meralco" },
+      isScanning: false,
+      isRunning: false,
+      isPaused: false,
+      unlistedFolderId: localStorage.getItem(BSI_UNLISTED_FOLDER_KEY) || "",
+      unlistedFolderUrl: ""
+    };
+
+    function bsiGenerateBatchId() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+      return `BLK-${y}${m}${d}-${rand}`;
+    }
+
+    function bsiNormalizeAcctKey(raw) {
+      return String(raw || "").split("_")[0].trim().replace(/[^a-zA-Z0-9]/g, "").replace(/^0+(?=\d)/, "").toLowerCase();
+    }
+
+    function bsiNormalizeIsoDate(raw) {
+      const s = String(raw || "").trim();
+      if (!s || /^n\/a$/i.test(s) || /^unreadable$/i.test(s)) return "";
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      if (iso) return `${iso[1]}-${iso[2].padStart(2, "0")}-${iso[3].padStart(2, "0")}`;
+      const d = new Date(s);
+      if (!isNaN(d.getTime()) && d.getFullYear() >= 2015 && d.getFullYear() <= 2035) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      return "";
+    }
+
+    function bsiFormatPageRange(nums) {
+      if (!nums || !nums.length) return "";
+      const s = [...nums].sort((a, b) => a - b);
+      return s.length === 1 ? `p.${s[0]}` : `p.${s[0]}–${s[s.length - 1]}`;
+    }
+
+    function bsiExtractFolderId(input) {
+      const s = String(input || "").trim();
+      const m = s.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);
+      return m ? m[1] : s;
+    }
+
+    function bsiBuildSplitFileName(chunk) {
+      const acct = String(chunk.accountNumber || "UNREAD").replace(/[^a-zA-Z0-9-]/g, "");
+      const mShort = String(chunk.billMonth || bsiState.defaults.billMonth || "Bill").slice(0, 3);
+      const yr = String(chunk.billYear || bsiState.defaults.billYear || new Date().getFullYear());
+      const due = String(chunk.dueDate || "NoDue").replace(/[^0-9-]/g, "");
+      const prefix = chunk.accountListStatus === "LISTED_ACTIVE" ? "SOA" : (chunk.accountListStatus === "LISTED_INACTIVE" ? "INACTIVE_SOA" : "UNLISTED_SOA");
+      return `${prefix}_${acct}_${mShort}${yr}_Due${due}_${chunk.splitId}.pdf`;
+    }
+
+    function initBatchSoaIntakeUi() {
+      if (!bsiState.batchId) bsiState.batchId = bsiGenerateBatchId();
+      const mEl = document.getElementById("bsiDefaultMonth");
+      const yEl = document.getElementById("bsiDefaultYear");
+      const bEl = document.getElementById("bsiDefaultBiller");
+      const badge = document.getElementById("bsiBatchIdBadge");
+      const folderInput = document.getElementById("bsiCustomFolderInput");
+      if (mEl && !bsiState.initialized) mEl.value = bsiState.defaults.billMonth;
+      if (yEl && !bsiState.initialized) yEl.value = bsiState.defaults.billYear;
+      if (bEl && !bsiState.initialized) bEl.value = bsiState.defaults.billerHint;
+      if (badge) badge.textContent = `Batch: ${bsiState.batchId}`;
+      if (folderInput && bsiState.unlistedFolderId && !folderInput.value) {
+        folderInput.value = bsiState.unlistedFolderId;
+        const link = document.getElementById("bsiUnlistedFolderLink");
+        if (link) {
+          link.href = `https://drive.google.com/drive/folders/${bsiState.unlistedFolderId}`;
+          link.classList.remove("hidden");
+        }
+      }
+      bsiState.initialized = true;
+      bsiRecomputeAllChunks();
+    }
+
+    function bsiUpdateDefaults() {
+      bsiState.defaults.billMonth = document.getElementById("bsiDefaultMonth")?.value || BSI_MONTH_NAMES[new Date().getMonth()];
+      bsiState.defaults.billYear = (document.getElementById("bsiDefaultYear")?.value || String(new Date().getFullYear())).trim();
+      bsiState.defaults.billerHint = (document.getElementById("bsiDefaultBiller")?.value || "Meralco").trim();
+      bsiRecomputeAllChunks();
+    }
+
+    function bsiShowFolderMsg(msg, isError) {
+      const box = document.getElementById("bsiFolderMsg");
+      if (!box) return;
+      box.className = isError
+        ? "text-[11px] p-2 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25"
+        : "text-[11px] p-2 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25";
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    async function handleBsiSaveFolder() {
+      const raw = document.getElementById("bsiCustomFolderInput")?.value || "";
+      const folderId = bsiExtractFolderId(raw);
+      bsiShowFolderMsg("Verifying/resolving dedicated Unlisted SOAs folder via Script #2...", false);
+      try {
+        const res = await fetch(USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "setBulkUnlistedFolder", folderId })
+        });
+        const data = await res.json();
+        if (data.status === "success" && data.folderId) {
+          bsiState.unlistedFolderId = data.folderId;
+          bsiState.unlistedFolderUrl = data.folderUrl || `https://drive.google.com/drive/folders/${data.folderId}`;
+          localStorage.setItem(BSI_UNLISTED_FOLDER_KEY, data.folderId);
+          const inp = document.getElementById("bsiCustomFolderInput");
+          if (inp) inp.value = data.folderId;
+          const link = document.getElementById("bsiUnlistedFolderLink");
+          if (link) { link.href = bsiState.unlistedFolderUrl; link.classList.remove("hidden"); }
+          bsiShowFolderMsg(`Ready: "${data.folderName}" (${data.folderId})${data.ownerEmail ? " • Owner: " + data.ownerEmail : ""}`, false);
+        } else {
+          bsiShowFolderMsg(data.message || "Deploy Unified Code.gs v3.9.0-batch-soa-intake first.", true);
+        }
+      } catch (err) {
+        bsiShowFolderMsg("Could not reach Script #2. Ensure Code.gs v3.9.0-batch-soa-intake is deployed.", true);
+      }
+    }
+
+    async function handleBsiInitSheet() {
+      bsiShowFolderMsg("Initializing Bulk_SOA_Extractions tab & Unlisted folder...", false);
+      try {
+        const res = await fetch(USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "initBulkSoaSheet", spreadsheetId: getDedicatedAiSpreadsheetId(), folderId: bsiState.unlistedFolderId })
+        });
+        const data = await res.json();
+        if (data.status === "success") {
+          if (data.folderId) {
+            bsiState.unlistedFolderId = data.folderId;
+            bsiState.unlistedFolderUrl = data.folderUrl || `https://drive.google.com/drive/folders/${data.folderId}`;
+            localStorage.setItem(BSI_UNLISTED_FOLDER_KEY, data.folderId);
+            const link = document.getElementById("bsiUnlistedFolderLink");
+            if (link) { link.href = bsiState.unlistedFolderUrl; link.classList.remove("hidden"); }
+          }
+          bsiShowFolderMsg(`Verified "${data.sheetName}" (${data.rowCount || 0} rows) & folder "${data.folderName}".`, false);
+        } else {
+          bsiShowFolderMsg(data.message || "Failed to initialize Bulk_SOA_Extractions. Deploy Code.gs v3.9.0.", true);
+        }
+      } catch (err) {
+        bsiShowFolderMsg("Failed to contact Script #2. Ensure Code.gs v3.9.0-batch-soa-intake is deployed.", true);
+      }
+    }
+
+    function bsiEvaluateDuplicate(chunk) {
+      const accKey = bsiNormalizeAcctKey(chunk.accountNumber);
+      if (!accKey) return { isDuplicate: false, matchType: "NONE", reason: "" };
+      const cFrom = bsiNormalizeIsoDate(chunk.cycleFrom);
+      const cTo = bsiNormalizeIsoDate(chunk.cycleTo);
+      const targetDue = bsiNormalizeIsoDate(chunk.dueDate);
+      const targetMonth = String(chunk.billMonth || "").trim().toLowerCase();
+      const targetYear = String(chunk.billYear || "").trim();
+      const aiMap = typeof getExtractedSoaMap === "function" ? getExtractedSoaMap() : {};
+
+      const activeReqs = (paymentRequests || []).filter(r => {
+        const st = String(r.status || "").toUpperCase();
+        return !st.includes("CANCEL") && !st.includes("REJECT") && !st.includes("DISAPPROV") && !st.includes("DUPLICATE");
+      });
+
+      for (const req of activeReqs) {
+        if (bsiNormalizeAcctKey(req.accountNumber) !== accKey) continue;
+        const ai = aiMap[req.requestId] || null;
+        const rFrom = bsiNormalizeIsoDate(ai && ai.cycleFrom);
+        const rTo = bsiNormalizeIsoDate(ai && ai.cycleTo);
+        if (cFrom && cTo && rFrom && rTo && cFrom === rFrom && cTo === rTo) {
+          return { isDuplicate: true, matchType: "CYCLE", reason: `Same Billing Cycle (${cFrom} to ${cTo}) in ${req.requestId} (${req.status || "PENDING"})` };
+        }
+        const rDue = bsiNormalizeIsoDate(req.dueDate || (ai && ai.dueDate));
+        if (targetDue && rDue && targetDue === rDue) {
+          return { isDuplicate: true, matchType: "DUE_DATE", reason: `Same Due Date (${targetDue}) in ${req.requestId} (${req.status || "PENDING"})` };
+        }
+        if (targetMonth && targetYear && String(req.billMonth || "").trim().toLowerCase() === targetMonth && String(req.billYear || "").trim() === targetYear) {
+          return { isDuplicate: true, matchType: "MONTH_YEAR", reason: `Same Bill Month (${req.billMonth} ${req.billYear}) in ${req.requestId}` };
+        }
+      }
+
+      for (const ir of (irRfpReqRecords || [])) {
+        if (bsiNormalizeAcctKey(ir.accountNumber) !== accKey) continue;
+        const irFrom = bsiNormalizeIsoDate(ir.dateFrom);
+        const irTo = bsiNormalizeIsoDate(ir.dateTo);
+        if (cFrom && cTo && irFrom && irTo && cFrom === irFrom && cTo === irTo) {
+          return { isDuplicate: true, matchType: "CYCLE", reason: `Same Billing Cycle (${cFrom} to ${cTo}) in V2027 ${ir.requestId || "SOA"} (${ir.status || "LOGGED"})` };
+        }
+        const irDue = bsiNormalizeIsoDate(ir.dueDate);
+        if (targetDue && irDue && targetDue === irDue) {
+          return { isDuplicate: true, matchType: "DUE_DATE", reason: `Same Due Date (${targetDue}) in V2027 ${ir.requestId || "SOA"}` };
+        }
+        const irMonthName = (ir.monthIndex >= 0 && ir.monthIndex <= 11) ? BSI_MONTH_NAMES[ir.monthIndex].toLowerCase() : "";
+        if (targetMonth && targetYear && irMonthName === targetMonth && String(ir.year || "") === targetYear) {
+          return { isDuplicate: true, matchType: "MONTH_YEAR", reason: `Same Bill Month in V2027 ${ir.requestId || "SOA"} (${ir.status || "LOGGED"})` };
+        }
+      }
+      return { isDuplicate: false, matchType: "NONE", reason: "" };
+    }
+
+    function bsiRecomputeChunk(chunk, preserveSelection) {
+      const accKey = bsiNormalizeAcctKey(chunk.accountNumber);
+      const matchedBiller = accKey ? (billers || []).find(b => bsiNormalizeAcctKey(b.accountNumber) === accKey) : null;
+      if (matchedBiller) {
+        const inactive = typeof isAccountInactive === "function" ? isAccountInactive(matchedBiller) : String(matchedBiller.accountStatus || "").toLowerCase() === "inactive";
+        chunk.matchedBiller = matchedBiller;
+        chunk.site = matchedBiller.site || chunk.site || "";
+        chunk.biller = matchedBiller.biller || chunk.biller || bsiState.defaults.billerHint;
+        chunk.accountListStatus = inactive ? "LISTED_INACTIVE" : "LISTED_ACTIVE";
+        chunk.routingDecision = inactive ? "UNLISTED_OWN_FOLDER_ONLY" : "ROUTE_1A_REGULAR_RBP";
+      } else {
+        chunk.matchedBiller = null;
+        chunk.accountListStatus = "UNLISTED";
+        chunk.routingDecision = "UNLISTED_OWN_FOLDER_ONLY";
+      }
+      chunk.duplicate = bsiEvaluateDuplicate(chunk);
+      if (!preserveSelection && chunk.runStatus === "IDLE") {
+        chunk.selected = !chunk.duplicate.isDuplicate;
+      }
+    }
+
+    function bsiRecomputeAllChunks(preserveSelection) {
+      bsiState.chunks.forEach(c => bsiRecomputeChunk(c, preserveSelection));
+      bsiRenderChunks();
+    }
+
+    async function handleBsiPdfSelected(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      if (!window.pdfjsLib || !window.PDFLib) {
+        alert("PDF engine is still loading. Please wait a second and try again.");
+        return;
+      }
+      bsiState.batchId = bsiGenerateBatchId();
+      bsiState.sourceFileName = file.name;
+      const badge = document.getElementById("bsiBatchIdBadge");
+      if (badge) badge.textContent = `Batch: ${bsiState.batchId}`;
+      const label = document.getElementById("bsiFileLabel");
+      if (label) label.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+      document.getElementById("bsiRescanBtn")?.classList.remove("hidden");
+
+      const ab = await file.arrayBuffer();
+      bsiState.sourcePdfBytes = new Uint8Array(ab);
+      await runBsiBoundaryScan();
+    }
+
+    async function runBsiBoundaryScan() {
+      if (!bsiState.sourcePdfBytes || bsiState.isScanning) return;
+      bsiState.isScanning = true;
+      const statusBox = document.getElementById("bsiScanStatusBox");
+      const statusText = document.getElementById("bsiScanStatusText");
+      const pctEl = document.getElementById("bsiScanProgressPct");
+      if (statusBox) statusBox.classList.remove("hidden");
+      const setProgress = (msg, pct) => {
+        if (statusText) statusText.textContent = msg;
+        if (pctEl) pctEl.textContent = `${Math.round(pct)}%`;
+      };
+
+      try {
+        setProgress("Loading scanned PDF pages...", 5);
+        const doc = await window.pdfjsLib.getDocument({ data: bsiState.sourcePdfBytes.slice(), verbosity: 0 }).promise;
+        const total = doc.numPages || 0;
+        const pageLabel = document.getElementById("bsiPageCountLabel");
+        if (pageLabel) pageLabel.textContent = `${total} pages`;
+
+        const renderedPages = [];
+        for (let p = 1; p <= total; p++) {
+          setProgress(`Rendering page ${p} of ${total}...`, 5 + (p / Math.max(1, total)) * 35);
+          const page = await doc.getPage(p);
+          const vp = page.getViewport({ scale: 1.05 });
+          const canvas = document.createElement("canvas");
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+          const scanDataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          // Smaller thumbnail for UI cards
+          const thumbCanvas = document.createElement("canvas");
+          const scaleThumb = Math.min(1, 220 / Math.max(1, vp.width));
+          thumbCanvas.width = Math.max(1, Math.round(vp.width * scaleThumb));
+          thumbCanvas.height = Math.max(1, Math.round(vp.height * scaleThumb));
+          thumbCanvas.getContext("2d").drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+          const thumbDataUrl = thumbCanvas.toDataURL("image/jpeg", 0.65);
+
+          // Also extract text layer if present (instant on digital PDFs)
+          let textLayer = "";
+          try {
+            const tc = await page.getTextContent();
+            textLayer = (tc.items || []).map(it => it.str || "").join(" ").trim();
+          } catch (e) {}
+
+          renderedPages.push({
+            pageNumber: p,
+            thumbDataUrl,
+            scanDataUrl,
+            rotationDeg: 0,
+            textLayer,
+            isNewStatement: p === 1,
+            accountNumber: "",
+            dueDate: "",
+            cycleFrom: "",
+            cycleTo: "",
+            biller: bsiState.defaults.billerHint
+          });
+          canvas.width = 0; canvas.height = 0;
+          thumbCanvas.width = 0; thumbCanvas.height = 0;
+        }
+
+        // Try Gemini Preview boundary endpoint first when available; fallback cleanly to browser Tesseract.js on Static HTML
+        let usedGeminiBoundary = false;
+        if (location.protocol !== "file:" && !/github\.io|netlify\.app|vercel\.app|googleusercontent\.com/i.test(location.hostname)) {
+          try {
+            const batchSize = 10;
+            for (let i = 0; i < renderedPages.length; i += batchSize) {
+              const slice = renderedPages.slice(i, i + batchSize);
+              setProgress(`AI Vision scanning boundaries (pages ${slice[0].pageNumber}–${slice[slice.length - 1].pageNumber} of ${total})...`, 40 + ((i + slice.length) / Math.max(1, total)) * 55);
+              const resp = await fetch("/api/bill-payment/bulk-soa-detect-boundaries", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  billerHint: bsiState.defaults.billerHint,
+                  pages: slice.map(pg => ({ pageNumber: pg.pageNumber, imageBase64: pg.scanDataUrl, mimeType: "image/jpeg" }))
+                })
+              });
+              if (!resp.ok) throw new Error("Boundary endpoint unavailable");
+              const data = await resp.json();
+              if (!data.success || !Array.isArray(data.pages)) throw new Error("Invalid boundary response");
+              usedGeminiBoundary = true;
+              data.pages.forEach(item => {
+                const target = renderedPages.find(pg => pg.pageNumber === item.pageNumber);
+                if (!target) return;
+                target.isNewStatement = Boolean(item.isNewStatement);
+                target.accountNumber = String(item.accountNumber || "").trim();
+                target.dueDate = bsiNormalizeIsoDate(item.dueDate) || "";
+                target.cycleFrom = bsiNormalizeIsoDate(item.cycleFrom) || "";
+                target.cycleTo = bsiNormalizeIsoDate(item.cycleTo) || "";
+                if (item.biller) target.biller = String(item.biller).trim();
+              });
+            }
+          } catch (apiErr) {
+            usedGeminiBoundary = false;
+          }
+        }
+
+        if (!usedGeminiBoundary) {
+          for (let i = 0; i < renderedPages.length; i++) {
+            const pg = renderedPages[i];
+            setProgress(`Browser OCR scanning page ${pg.pageNumber} of ${total} for Account, Due Date & Cycle...`, 40 + ((i + 1) / Math.max(1, total)) * 55);
+            let txt = pg.textLayer || "";
+            if (txt.length < 40 && window.Tesseract) {
+              // Crop top 55% of scanned page for faster header OCR
+              const img = new Image();
+              await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = pg.scanDataUrl; });
+              const c = document.createElement("canvas");
+              c.width = img.width;
+              c.height = Math.max(100, Math.round(img.height * 0.58));
+              c.getContext("2d").drawImage(img, 0, 0, img.width, c.height, 0, 0, c.width, c.height);
+              try {
+                const ocrRes = typeof recognizeCanvasWithWorker === "function"
+                  ? await recognizeCanvasWithWorker(c)
+                  : await window.Tesseract.recognize(c, "eng");
+                txt = (ocrRes && ocrRes.data && ocrRes.data.text) ? ocrRes.data.text : "";
+              } finally {
+                c.width = 0; c.height = 0;
+              }
+            }
+            const parsed = typeof parsePhilippineUtilityBillText === "function"
+              ? parsePhilippineUtilityBillText(txt, [], { biller: bsiState.defaults.billerHint })
+              : {};
+            const hasPage1 = /\bpage\s*1\s*(of|\/)\s*[1-9]/i.test(txt) || /\bservice\s*id\s*number|\bcustomer\s*account\s*number|\bamount\s*due|\btotal\s*amount\s*due/i.test(txt);
+            const hasPageCont = /\bpage\s*[2-9]\s*(of|\/)\s*[2-9]/i.test(txt) && !/\bpage\s*1\b/i.test(txt);
+            const acct = String(parsed.primaryAccountNumber || parsed.meralcoSin || parsed.extractedAccountNumber || parsed.meralcoCan || "").trim();
+            const due = bsiNormalizeIsoDate(parsed.dueDateIso || parsed.dueDate || "");
+            pg.accountNumber = acct;
+            pg.dueDate = due;
+            pg.cycleFrom = bsiNormalizeIsoDate(parsed.cycleFrom || "");
+            pg.cycleTo = bsiNormalizeIsoDate(parsed.cycleTo || "");
+            pg.isNewStatement = pg.pageNumber === 1 || (hasPage1 && !hasPageCont);
+          }
+        }
+
+        bsiState.pages = renderedPages;
+        bsiGroupPagesIntoChunks();
+        setProgress(`Done! Grouped ${total} pages into ${bsiState.chunks.length} SOA(s) (${usedGeminiBoundary ? "Gemini Vision" : "Browser OCR"}). Review below before running.`, 100);
+      } catch (err) {
+        setProgress(`Scan failed: ${err && err.message ? err.message : String(err)}`, 0);
+      } finally {
+        bsiState.isScanning = false;
+      }
+    }
+
+    function bsiGroupPagesIntoChunks() {
+      const chunks = [];
+      let current = null;
+      const makeChunk = (pg, idx) => {
+        const dueIso = bsiNormalizeIsoDate(pg.dueDate);
+        let billMonth = bsiState.defaults.billMonth;
+        let billYear = bsiState.defaults.billYear;
+        if (dueIso) {
+          const d = new Date(dueIso + "T00:00:00");
+          if (!isNaN(d.getTime())) {
+            billMonth = BSI_MONTH_NAMES[d.getMonth()];
+            billYear = String(d.getFullYear());
+          }
+        }
+        return {
+          splitId: `${bsiState.batchId}-${String(idx).padStart(3, "0")}`,
+          pageNumbers: [pg.pageNumber],
+          accountNumber: pg.accountNumber || "",
+          dueDate: dueIso,
+          cycleFrom: pg.cycleFrom || "",
+          cycleTo: pg.cycleTo || "",
+          billMonth,
+          billYear,
+          biller: pg.biller || bsiState.defaults.billerHint,
+          site: "",
+          matchedBiller: null,
+          accountListStatus: "UNLISTED",
+          routingDecision: "UNLISTED_OWN_FOLDER_ONLY",
+          duplicate: { isDuplicate: false, matchType: "NONE", reason: "" },
+          selected: true,
+          runStatus: "IDLE",
+          runMessage: "",
+          requestId: "",
+          driveUrl: "",
+          fileOwner: "",
+          extracted: null
+        };
+      };
+
+      bsiState.pages.forEach((pg, i) => {
+        if (!current) {
+          current = makeChunk(pg, 1);
+          chunks.push(current);
+          return;
+        }
+        const curKey = bsiNormalizeAcctKey(current.accountNumber);
+        const pgKey = bsiNormalizeAcctKey(pg.accountNumber);
+        const curDue = bsiNormalizeIsoDate(current.dueDate);
+        const pgDue = bsiNormalizeIsoDate(pg.dueDate);
+        const acctChanged = Boolean(pgKey && curKey && pgKey !== curKey);
+        const dueChanged = Boolean(pgDue && curDue && pgDue !== curDue && (!pgKey || pgKey === curKey));
+        const shouldSplit = acctChanged || dueChanged || (pg.isNewStatement && current.pageNumbers.length >= 2);
+        if (shouldSplit) {
+          current = makeChunk(pg, chunks.length + 1);
+          chunks.push(current);
+        } else {
+          current.pageNumbers.push(pg.pageNumber);
+          if (!current.accountNumber && pg.accountNumber) current.accountNumber = pg.accountNumber;
+          if (!current.dueDate && pg.dueDate) current.dueDate = bsiNormalizeIsoDate(pg.dueDate);
+          if (!current.cycleFrom && pg.cycleFrom) current.cycleFrom = pg.cycleFrom;
+          if (!current.cycleTo && pg.cycleTo) current.cycleTo = pg.cycleTo;
+        }
+      });
+
+      bsiState.chunks = chunks;
+      bsiRecomputeAllChunks(false);
+    }
+
+    function bsiRenumberSplitIds() {
+      bsiState.chunks.forEach((c, idx) => {
+        c.splitId = `${bsiState.batchId}-${String(idx + 1).padStart(3, "0")}`;
+      });
+    }
+
+    function bsiToggleChunkSelect(idx, checked) {
+      if (!bsiState.chunks[idx]) return;
+      bsiState.chunks[idx].selected = Boolean(checked);
+      bsiRenderChunks();
+    }
+
+    function bsiUpdateChunkField(idx, field, val) {
+      const c = bsiState.chunks[idx];
+      if (!c) return;
+      c[field] = String(val || "").trim();
+      bsiRecomputeChunk(c, true);
+      bsiRenderChunks();
+    }
+
+    function bsiMergeChunkUp(idx) {
+      if (idx <= 0 || idx >= bsiState.chunks.length) return;
+      const prev = bsiState.chunks[idx - 1];
+      const curr = bsiState.chunks[idx];
+      prev.pageNumbers = [...prev.pageNumbers, ...curr.pageNumbers].sort((a, b) => a - b);
+      if (!prev.accountNumber && curr.accountNumber) prev.accountNumber = curr.accountNumber;
+      if (!prev.dueDate && curr.dueDate) prev.dueDate = curr.dueDate;
+      if (!prev.cycleFrom && curr.cycleFrom) prev.cycleFrom = curr.cycleFrom;
+      if (!prev.cycleTo && curr.cycleTo) prev.cycleTo = curr.cycleTo;
+      bsiState.chunks.splice(idx, 1);
+      bsiRenumberSplitIds();
+      bsiRecomputeAllChunks(true);
+    }
+
+    function bsiSplitChunkAtPage(chunkIdx, pageNum) {
+      const c = bsiState.chunks[chunkIdx];
+      if (!c) return;
+      const pos = c.pageNumbers.indexOf(pageNum);
+      if (pos <= 0) return;
+      const leftPages = c.pageNumbers.slice(0, pos);
+      const rightPages = c.pageNumbers.slice(pos);
+      c.pageNumbers = leftPages;
+      const firstRight = bsiState.pages.find(p => p.pageNumber === rightPages[0]) || {};
+      const newChunk = {
+        ...c,
+        pageNumbers: rightPages,
+        accountNumber: firstRight.accountNumber || "",
+        dueDate: bsiNormalizeIsoDate(firstRight.dueDate || ""),
+        cycleFrom: firstRight.cycleFrom || "",
+        cycleTo: firstRight.cycleTo || "",
+        runStatus: "IDLE",
+        runMessage: "",
+        requestId: "",
+        driveUrl: "",
+        extracted: null
+      };
+      bsiState.chunks.splice(chunkIdx + 1, 0, newChunk);
+      bsiRenumberSplitIds();
+      bsiRecomputeAllChunks(true);
+    }
+
+    function bsiRotatePage(pageNum) {
+      const p = bsiState.pages.find(x => x.pageNumber === pageNum);
+      if (!p) return;
+      p.rotationDeg = (p.rotationDeg + 90) % 360;
+      bsiRenderChunks();
+    }
+
+    function bsiDropPage(chunkIdx, pageNum) {
+      const c = bsiState.chunks[chunkIdx];
+      if (!c) return;
+      c.pageNumbers = c.pageNumbers.filter(n => n !== pageNum);
+      if (c.pageNumbers.length === 0) {
+        bsiState.chunks.splice(chunkIdx, 1);
+        bsiRenumberSplitIds();
+      }
+      bsiRecomputeAllChunks(true);
+    }
+
+    function bsiOpenPageModal(pageNum) {
+      const p = bsiState.pages.find(x => x.pageNumber === pageNum);
+      if (!p) return;
+      const modal = document.getElementById("bsiPagePreviewModal");
+      const title = document.getElementById("bsiPageModalTitle");
+      const img = document.getElementById("bsiPageModalImg");
+      if (title) title.textContent = `Page ${p.pageNumber} (${p.rotationDeg}°) — Detected Account: ${p.accountNumber || "Undetected"} | Due: ${p.dueDate || "Undetected"}`;
+      if (img) {
+        img.src = p.scanDataUrl;
+        img.style.transform = p.rotationDeg ? `rotate(${p.rotationDeg}deg)` : "";
+      }
+      modal?.classList.remove("hidden");
+    }
+
+    function bsiClosePageModal() {
+      document.getElementById("bsiPagePreviewModal")?.classList.add("hidden");
+    }
+
+    function bsiSelectAllNonDuplicates() {
+      bsiState.chunks.forEach(c => {
+        if (c.runStatus !== "DONE") c.selected = !c.duplicate.isDuplicate;
+      });
+      bsiRenderChunks();
+    }
+
+    function bsiRenderChunks() {
+      const toolbar = document.getElementById("bsiToolbarSection");
+      const container = document.getElementById("bsiChunksContainer");
+      if (!container) return;
+      if (!bsiState.chunks.length) {
+        toolbar?.classList.add("hidden");
+        container.innerHTML = `<div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-[#333] text-xs text-slate-500 dark:text-neutral-400">Upload a scanned multi-SOA Meralco PDF above to auto-detect SOA boundaries and preview split pages.</div>`;
+        return;
+      }
+      toolbar?.classList.remove("hidden");
+      const total = bsiState.chunks.length;
+      const listed = bsiState.chunks.filter(c => c.accountListStatus === "LISTED_ACTIVE").length;
+      const unlisted = bsiState.chunks.filter(c => c.accountListStatus === "UNLISTED").length;
+      const flagged = bsiState.chunks.filter(c => c.accountListStatus === "LISTED_INACTIVE" || c.duplicate.isDuplicate).length;
+      const selected = bsiState.chunks.filter(c => c.selected).length;
+      const failedCount = bsiState.chunks.filter(c => c.runStatus === "ERROR").length;
+
+      document.getElementById("bsiStatTotal").textContent = String(total);
+      document.getElementById("bsiStatListed").textContent = String(listed);
+      document.getElementById("bsiStatUnlisted").textContent = String(unlisted);
+      document.getElementById("bsiStatFlagged").textContent = String(flagged);
+      document.getElementById("bsiStatSelected").textContent = String(selected);
+      const retryBtn = document.getElementById("bsiRetryFailedBtn");
+      if (retryBtn) {
+        if (failedCount > 0 && !bsiState.isRunning) retryBtn.classList.remove("hidden");
+        else retryBtn.classList.add("hidden");
+      }
+
+      container.innerHTML = bsiState.chunks.map((c, idx) => {
+        const routeBadge = c.accountListStatus === "LISTED_ACTIVE"
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Active &rarr; Route 1A (Script #1)</span>`
+          : c.accountListStatus === "LISTED_INACTIVE"
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">Inactive &rarr; Own Folder Only</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Unlisted &rarr; Own Folder Only</span>`;
+
+        const dupBadge = c.duplicate.isDuplicate
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30" title="${escapeHtml(c.duplicate.reason)}">Duplicate (${escapeHtml(c.duplicate.matchType)})</span>`
+          : "";
+
+        const statusBadge = c.runStatus === "DONE"
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Done${c.requestId ? " • " + escapeHtml(c.requestId) : ""}</span>`
+          : c.runStatus === "RUNNING"
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white animate-pulse">Processing...</span>`
+          : c.runStatus === "ERROR"
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">Failed</span>`
+          : "";
+
+        const monthOptions = BSI_MONTH_NAMES.map(m => `<option value="${m}" ${c.billMonth === m ? "selected" : ""}>${m}</option>`).join("");
+
+        const thumbsHtml = c.pageNumbers.map((pn, pIdx) => {
+          const pg = bsiState.pages.find(x => x.pageNumber === pn);
+          if (!pg) return "";
+          return `
+            <div class="w-28 flex-shrink-0 p-1.5 rounded-xl bg-slate-50 dark:bg-[#1a1a1a] border border-slate-200 dark:border-[#2e2e2e] flex flex-col gap-1">
+              <div class="relative cursor-pointer overflow-hidden rounded-lg bg-white dark:bg-[#111] h-32 flex items-center justify-center" onclick="bsiOpenPageModal(${pn})" title="Click to zoom Page ${pn}">
+                <img src="${pg.thumbDataUrl}" alt="Page ${pn}" class="max-h-32 w-auto object-contain" style="${pg.rotationDeg ? `transform:rotate(${pg.rotationDeg}deg)` : ""}" />
+                <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-mono font-bold">p.${pn}${pg.rotationDeg ? " • " + pg.rotationDeg + "°" : ""}</span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-[10px]">
+                <button type="button" onclick="bsiRotatePage(${pn})" class="px-1.5 py-0.5 rounded bg-white dark:bg-[#252525] border border-slate-200 dark:border-[#383838] hover:bg-slate-100 cursor-pointer" title="Rotate 90°">&orarr;</button>
+                ${pIdx > 0 ? `<button type="button" onclick="bsiSplitChunkAtPage(${idx}, ${pn})" class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-bold cursor-pointer" title="Start new SOA from page ${pn}">Split</button>` : `<span class="text-[9px] text-slate-400">Start</span>`}
+                <button type="button" onclick="bsiDropPage(${idx}, ${pn})" class="px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 cursor-pointer" title="Drop blank/extra page">&times;</button>
+              </div>
+            </div>`;
+        }).join("");
+
+        return `
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#141414] border ${c.runStatus === "DONE" ? "border-emerald-500/40" : c.runStatus === "ERROR" ? "border-rose-500/40" : "border-slate-200 dark:border-[#262626]"} space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="checkbox" ${c.selected ? "checked" : ""} ${bsiState.isRunning || c.runStatus === "DONE" ? "disabled" : ""} onchange="bsiToggleChunkSelect(${idx}, this.checked)" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                <span class="font-mono text-xs font-bold text-slate-800 dark:text-white">${escapeHtml(c.splitId)}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-[#222] text-[10px] font-mono text-slate-600 dark:text-neutral-300">${escapeHtml(bsiFormatPageRange(c.pageNumbers))} (${c.pageNumbers.length}p)</span>
+                ${routeBadge}
+                ${dupBadge}
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-2">
+                ${idx > 0 && !bsiState.isRunning ? `<button type="button" onclick="bsiMergeChunkUp(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#222] hover:bg-slate-200 dark:hover:bg-[#2d2d2d] text-[11px] font-semibold text-slate-700 dark:text-neutral-200 cursor-pointer">&uarr; Merge Up</button>` : ""}
+                ${c.driveUrl ? `<a href="${escapeHtml(c.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold hover:underline">Open Split PDF &nearr;</a>` : ""}
+              </div>
+            </div>
+
+            ${c.duplicate.isDuplicate ? `<div class="text-[11px] px-2.5 py-1.5 rounded-lg bg-orange-500/10 border border-orange-500/25 text-orange-800 dark:text-orange-300">${escapeHtml(c.duplicate.reason)} — auto-unchecked (you may manually re-check to override).</div>` : ""}
+            ${c.runMessage ? `<div class="text-[11px] px-2.5 py-1.5 rounded-lg ${c.runStatus === "ERROR" ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25" : "bg-slate-100 dark:bg-[#1e1e1e] text-slate-700 dark:text-neutral-300"}">${escapeHtml(c.runMessage)}</div>` : ""}
+
+            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Account / SIN ${c.site ? "• " + escapeHtml(c.site) : ""}</label>
+                <input type="text" value="${escapeHtml(c.accountNumber)}" ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'accountNumber', this.value)" placeholder="Account / SIN" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] font-mono text-xs text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Due Date</label>
+                <input type="date" value="${escapeHtml(c.dueDate)}" ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'dueDate', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] font-mono text-xs text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Bill Month</label>
+                <select ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'billMonth', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] text-xs text-slate-900 dark:text-white">${monthOptions}</select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Cycle From</label>
+                <input type="date" value="${escapeHtml(c.cycleFrom)}" ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'cycleFrom', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] font-mono text-xs text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Cycle To</label>
+                <input type="date" value="${escapeHtml(c.cycleTo)}" ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'cycleTo', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] font-mono text-xs text-slate-900 dark:text-white" />
+              </div>
+            </div>
+
+            <div class="flex items-stretch gap-2 overflow-x-auto pb-1">${thumbsHtml}</div>
+          </div>`;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function bsiSliceChunkPdfBytes(chunk) {
+      const srcDoc = await window.PDFLib.PDFDocument.load(bsiState.sourcePdfBytes, { ignoreEncryption: true });
+      const outDoc = await window.PDFLib.PDFDocument.create();
+      const zeroIdx = chunk.pageNumbers.map(n => n - 1).filter(i => i >= 0 && i < srcDoc.getPageCount());
+      const copied = await outDoc.copyPages(srcDoc, zeroIdx);
+      copied.forEach((pg, i) => {
+        const meta = bsiState.pages.find(p => p.pageNumber === chunk.pageNumbers[i]);
+        if (meta && meta.rotationDeg) {
+          const cur = pg.getRotation().angle || 0;
+          pg.setRotation(window.PDFLib.degrees((cur + meta.rotationDeg) % 360));
+        }
+        outDoc.addPage(pg);
+      });
+      return await outDoc.save();
+    }
+
+    function bsiUint8ToBase64(u8) {
+      let binary = "";
+      const step = 0x8000;
+      for (let i = 0; i < u8.length; i += step) {
+        binary += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+      }
+      return btoa(binary);
+    }
+
+    async function bsiDownloadSplitZip() {
+      if (!bsiState.sourcePdfBytes || !bsiState.chunks.length || !window.JSZip) return;
+      const zip = new window.JSZip();
+      for (const c of bsiState.chunks) {
+        const bytes = await bsiSliceChunkPdfBytes(c);
+        const subFolder = c.accountListStatus === "LISTED_ACTIVE" ? "01_Listed_Active_1A" : (c.accountListStatus === "LISTED_INACTIVE" ? "03_Inactive_Accounts" : "02_Unlisted_Accounts");
+        zip.file(`${subFolder}/${bsiBuildSplitFileName(c)}`, bytes);
+      }
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${bsiState.batchId}_Split_SOAs.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function bsiExportCsv() {
+      if (!bsiState.chunks.length) return;
+      const headers = ["Batch ID", "Split ID", "Pages", "List Status", "Route", "Account / SIN", "Site", "Biller", "Bill Month", "Bill Year", "Cycle From", "Cycle To", "Due Date", "Consumption", "Total Amount", "Request ID", "Drive Link", "File Owner", "Duplicate / Status"];
+      const rows = bsiState.chunks.map(c => [
+        bsiState.batchId, c.splitId, bsiFormatPageRange(c.pageNumbers), c.accountListStatus, c.routingDecision,
+        c.accountNumber, c.site, c.biller, c.billMonth, c.billYear, c.cycleFrom, c.cycleTo, c.dueDate,
+        c.extracted ? (c.extracted.consumption || "") : "", c.extracted ? (c.extracted.totalAmount || "") : "",
+        c.requestId || "", c.driveUrl || "", c.fileOwner || "", c.runMessage || c.duplicate.reason || ""
+      ]);
+      const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [headers.map(esc).join(","), ...rows.map(r => r.map(esc).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${bsiState.batchId}_Batch_SOA_Intake.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function bsiTogglePause() {
+      bsiState.isPaused = !bsiState.isPaused;
+      const lbl = document.getElementById("bsiPauseBtnLabel");
+      if (lbl) lbl.textContent = bsiState.isPaused ? "Resume" : "Pause";
+    }
+
+    async function bsiRunBatchQueue(retryFailedOnly) {
+      if (bsiState.isRunning || !bsiState.sourcePdfBytes) return;
+      if (currentUser && normalizeLifecycleStatus(currentUser.status) === "SUSPENDED") {
+        alert("Suspended accounts cannot submit batch records.");
+        return;
+      }
+      const targets = bsiState.chunks.filter(c => retryFailedOnly ? c.runStatus === "ERROR" : (c.selected && c.runStatus !== "DONE"));
+      if (!targets.length) {
+        alert(retryFailedOnly ? "No failed SOAs to retry." : "Select at least one SOA to process.");
+        return;
+      }
+      bsiState.isRunning = true;
+      bsiState.isPaused = false;
+      const runBtn = document.getElementById("bsiRunBtn");
+      const pauseBtn = document.getElementById("bsiPauseBtn");
+      const banner = document.getElementById("bsiRunBanner");
+      if (runBtn) runBtn.disabled = true;
+      if (pauseBtn) pauseBtn.classList.remove("hidden");
+      const setBanner = (msg, ok) => {
+        if (!banner) return;
+        banner.className = ok
+          ? "p-3 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25"
+          : "p-3 rounded-xl text-xs font-semibold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25";
+        banner.textContent = msg;
+        banner.classList.remove("hidden");
+      };
+
+      let doneCount = 0;
+      let errCount = 0;
+      const processedBy = currentUser ? (`${currentUser.firstName || ""} ${currentUser.lastName || ""}`.trim() || currentUser.username) : "Batch User";
+
+      try {
+        for (let i = 0; i < targets.length; i++) {
+          while (bsiState.isPaused) {
+            setBanner(`Paused after ${doneCount} completed. Click Resume to continue.`, false);
+            await new Promise(r => setTimeout(r, 400));
+          }
+          const c = targets[i];
+          c.runStatus = "RUNNING";
+          c.runMessage = "Slicing lossless PDF & running full SOA reader...";
+          bsiRenderChunks();
+          setBanner(`Processing ${i + 1} of ${targets.length}: ${c.splitId} (${c.accountNumber || "Unlisted"})...`, false);
+
+          try {
+            const pdfBytes = await bsiSliceChunkPdfBytes(c);
+            const pdfBase64 = bsiUint8ToBase64(pdfBytes);
+            const splitFileName = bsiBuildSplitFileName(c);
+
+            // Step 1: Full SOA Extraction (Gemini on Preview or Browser PDF.js + Tesseract.js on Static HTML)
+            let ext = null;
+            try {
+              const extRes = await callFreeAiExtractEndpoint({
+                fileBase64: `data:application/pdf;base64,${pdfBase64}`,
+                mimeType: "application/pdf",
+                fileName: splitFileName,
+                accountNumber: c.accountNumber,
+                expectedAccountNumber: c.accountNumber,
+                biller: c.biller || bsiState.defaults.billerHint,
+                autoWriteToSheet: false
+              });
+              if (extRes && extRes.ok && (extRes.extracted || extRes.data)) {
+                ext = extRes.extracted || extRes.data;
+              }
+            } catch (e) {}
+
+            if (ext) {
+              c.extracted = ext;
+              const extAcc = String(ext.primaryAccountNumber || ext.meralcoSin || ext.extractedAccountNumber || ext.meralcoCan || "").trim();
+              if (!c.accountNumber && extAcc && !/unreadable|not on bill/i.test(extAcc)) c.accountNumber = extAcc;
+              if (!c.dueDate && (ext.dueDateIso || ext.dueDate)) c.dueDate = bsiNormalizeIsoDate(ext.dueDateIso || ext.dueDate);
+              if (!c.cycleFrom && ext.cycleFrom) c.cycleFrom = bsiNormalizeIsoDate(ext.cycleFrom);
+              if (!c.cycleTo && ext.cycleTo) c.cycleTo = bsiNormalizeIsoDate(ext.cycleTo);
+              bsiRecomputeChunk(c, true);
+            }
+
+            // Step 2: Two-Script Routing (NEVER touch Script #1 for Unlisted or Inactive accounts)
+            let driveUrl = "";
+            let reqId = "";
+            let fileOwner = "";
+            const script2Url = USER_SCRIPT_URL || DEFAULT_USER_SCRIPT_URL;
+            const script1Url = PAYMENT_SCRIPT_URL || DEFAULT_PAYMENT_SCRIPT_URL;
+
+            if (c.accountListStatus === "LISTED_ACTIVE" && c.matchedBiller) {
+              c.runMessage = "Uploading via Untouched Script #1 (Route 1A)...";
+              bsiRenderChunks();
+              const now = new Date();
+              reqId = `REQ-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`;
+              const rbpPayload = {
+                requestId: reqId,
+                userId: currentUser ? currentUser.userId : "",
+                requestorName: processedBy,
+                site: c.matchedBiller.site || c.site || "",
+                biller: c.matchedBiller.biller || c.biller || "Meralco",
+                accountNumber: c.matchedBiller.accountNumber || c.accountNumber,
+                billType: c.matchedBiller.billType || "Electricity",
+                billMonth: c.billMonth || bsiState.defaults.billMonth,
+                billYear: c.billYear || bsiState.defaults.billYear,
+                dueDate: c.dueDate || "",
+                viberNumber: (currentUser && currentUser.viberNumber) ? currentUser.viberNumber : "",
+                status: "PENDING",
+                fileName: splitFileName,
+                fileData: pdfBase64,
+                mimeType: "application/pdf"
+              };
+              const s1Resp = await fetch(script1Url, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(rbpPayload)
+              });
+              const s1Text = await s1Resp.text();
+              let s1Json = {};
+              try { s1Json = JSON.parse(s1Text); } catch (e) {}
+              if (!s1Resp.ok || (s1Json.status && s1Json.status !== "success" && !s1Json.fileUrl)) {
+                throw new Error(s1Json.message || "Script #1 upload failed");
+              }
+              driveUrl = s1Json.fileUrl || s1Json.attachmentLink || "";
+              fileOwner = "Script #1 Drive Owner (RBP Folder)";
+              c.requestId = reqId;
+              c.driveUrl = driveUrl;
+              c.fileOwner = fileOwner;
+
+              if (ext && typeof writeExtractedSoaToGSheet === "function") {
+                await writeExtractedSoaToGSheet(reqId, ext, {
+                  accountNumber: rbpPayload.accountNumber,
+                  site: rbpPayload.site,
+                  biller: rbpPayload.biller
+                }).catch(() => {});
+              }
+            } else {
+              c.runMessage = "Uploading to Dedicated Unlisted SOAs Folder via Script #2...";
+              bsiRenderChunks();
+              const uResp = await fetch(script2Url, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                  action: "uploadBulkUnlistedSoa",
+                  folderId: bsiState.unlistedFolderId || "",
+                  fileName: splitFileName,
+                  mimeType: "application/pdf",
+                  fileBase64: pdfBase64
+                })
+              });
+              const uJson = await uResp.json();
+              if (uJson.status !== "success") {
+                throw new Error(uJson.message || "Script #2 Unlisted folder upload failed (deploy Code.gs v3.9.0)");
+              }
+              driveUrl = uJson.fileUrl || "";
+              fileOwner = uJson.fileOwner || "Script #2 Owner";
+              if (uJson.folderId) {
+                bsiState.unlistedFolderId = uJson.folderId;
+                bsiState.unlistedFolderUrl = uJson.folderUrl || `https://drive.google.com/drive/folders/${uJson.folderId}`;
+                localStorage.setItem(BSI_UNLISTED_FOLDER_KEY, uJson.folderId);
+                const link = document.getElementById("bsiUnlistedFolderLink");
+                if (link) { link.href = bsiState.unlistedFolderUrl; link.classList.remove("hidden"); }
+              }
+              c.driveUrl = driveUrl;
+              c.fileOwner = fileOwner;
+            }
+
+            // Step 3: Always log row in Bulk_SOA_Extractions (Script #2)
+            c.runMessage = "Writing row to Bulk_SOA_Extractions...";
+            bsiRenderChunks();
+            const bResp = await fetch(script2Url, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                action: "saveBulkSoaExtraction",
+                spreadsheetId: getDedicatedAiSpreadsheetId(),
+                batchId: bsiState.batchId,
+                splitId: c.splitId,
+                processedAt: new Date().toISOString(),
+                processedBy,
+                sourcePdfName: bsiState.sourceFileName,
+                pageRange: bsiFormatPageRange(c.pageNumbers),
+                accountListStatus: c.accountListStatus,
+                routingDecision: c.routingDecision,
+                accountNumber: c.accountNumber,
+                biller: c.biller || bsiState.defaults.billerHint,
+                site: c.site || "",
+                billMonth: c.billMonth,
+                billYear: c.billYear,
+                cycleFrom: c.cycleFrom || (ext && ext.cycleFrom) || "",
+                cycleTo: c.cycleTo || (ext && ext.cycleTo) || "",
+                dueDate: c.dueDate || (ext && ext.dueDate) || "",
+                consumption: (ext && ext.consumption) || "",
+                arrears: (ext && ext.arrears) || "",
+                currentAmount: (ext && ext.currentAmount) || "",
+                totalAmount: (ext && ext.totalAmount) || "",
+                amountBeforeDue: (ext && ext.amountBeforeDue) || "",
+                requestId: reqId,
+                splitPdfDriveLink: driveUrl,
+                splitPdfFileOwner: fileOwner,
+                notes: c.duplicate.isDuplicate ? `Manual override: ${c.duplicate.reason}` : "OK"
+              })
+            });
+            const bJson = await bResp.json();
+            if (bJson.status !== "success") {
+              throw new Error(bJson.message || "Failed writing to Bulk_SOA_Extractions");
+            }
+
+            c.runStatus = "DONE";
+            c.runMessage = reqId
+              ? `Submitted via Route 1A (${reqId}) & logged to Bulk_SOA_Extractions • Owner: ${fileOwner}`
+              : `Saved to Dedicated Unlisted Folder & logged to Bulk_SOA_Extractions • Owner: ${fileOwner}`;
+            doneCount++;
+          } catch (itemErr) {
+            c.runStatus = "ERROR";
+            c.runMessage = itemErr && itemErr.message ? itemErr.message : String(itemErr);
+            errCount++;
+          }
+          bsiRenderChunks();
+        }
+        setBanner(`Batch complete: ${doneCount} succeeded${errCount ? `, ${errCount} failed (click Retry Failed)` : ""}.`, errCount === 0);
+        if (doneCount > 0) refreshReportSourcesNow("batch-soa-intake");
+      } finally {
+        bsiState.isRunning = false;
+        bsiState.isPaused = false;
+        if (runBtn) runBtn.disabled = false;
+        if (pauseBtn) pauseBtn.classList.add("hidden");
+        const lbl = document.getElementById("bsiPauseBtnLabel");
+        if (lbl) lbl.textContent = "Pause";
+        bsiRenderChunks();
+      }
     }
 
     // ==========================================

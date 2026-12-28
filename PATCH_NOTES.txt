@@ -6,6 +6,34 @@ Note: This file is bundled in all deployment packages (GitHub Pages, Netlify,
 Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release.
 
 --------------------------------------------------------------------------------
+[v3.9.0] - 2026-12-27 — Batch SOA Intake & Splitting (Scanned Multi-SOA Meralco PDFs, Two-Script Routing, Dedicated Unlisted Folder & Billing Cycle Duplicate Check)
+--------------------------------------------------------------------------------
+1. Industry-Standard Module: Batch SOA Intake & Splitting (`SUBADMIN_BATCH_UPLOAD`):
+   - Added **Batch SOA Intake** to the Payments navigation bar and Overview Quick Actions across both React Preview (`src/services/bulkSoa.ts`, `src/components/BatchSoaIntakePanel.tsx`, `src/App.tsx`) and Standalone Static HTML (`public/single-index.html`).
+   - Built for **scanned hard-copy multi-SOA Meralco PDFs** (2–3 pages per SOA): renders PDF pages via `pdfjs-dist`, runs batched Gemini Vision boundary scanning (`POST /api/bill-payment/bulk-soa-detect-boundaries`, 10 pages/call in Preview) or fast top-half browser `Tesseract.js` OCR (in Static HTML), and groups pages per SOA by **Account Number / SIN + Due Date** (automatically attaching Page 2/3 continuation pages).
+   - Interactive thumbnail review workspace with full-page zoom modal, `Merge ↑`, `Split Here ✂`, `Rotate 90°`, `Drop Page`, inline edits, lossless client-side `pdf-lib` PDF slicing, local `JSZip` split backup, CSV export, and resumable `Pause` / `Resume` / `Retry Failed` queue execution.
+2. Strictly Segregated Two-Script Routing & File Owner Integrity (Untouched Script #1):
+   - **Listed & Active Accounts (Route 1A)**: Uploads the lossless split PDF via **Untouched Script #1 (`DEFAULT_PAYMENT_SCRIPT_URL`)** into the regular RBP Drive folder (`1OwToQbKB_u4aMCjurtOqsfNMv5bn1Z13` — File Owner remains Script #1's Drive Owner) + appends `Request Bill Payments`, and logs full AI extraction into **`Bulk_SOA_Extractions`** and **`AI_SOA_Extractions`** via Script #2 (`DEFAULT_USER_SCRIPT_URL`).
+   - **Unlisted or Inactive Accounts (`Account_Status_History`)**: **NEVER calls Script #1** (zero pollution of `Request Bill Payments`). Uploads the split PDF via Script #2 into its own dedicated Google Drive folder (**`APEC Bulk Unlisted SOAs`**, auto-created/reused on first run, with optional custom Drive folder link/ID override) and logs full AI extraction to **`Bulk_SOA_Extractions`** ONLY.
+3. Billing Cycle Duplicate Guard & Unified Apps Script (`v3.9.0-batch-soa-intake`):
+   - Checks readable **Billing Cycles (`Cycle From` / `Cycle To`)**, **Due Date**, and **Bill Month + Year** against active `Request Bill Payments` (+ `AI_SOA_Extractions`), Direct `Utility Bill V2027` (`SOA` + `RFP_Request`), and legacy `IR_RFPReq`; auto-unchecks duplicates while permitting explicit manual override.
+   - Upgraded `Dedicated_AI_AppsScript.js` & both in-app Copy Script generators to **`v3.9.0-batch-soa-intake`** (`Bulk_SOA_Extractions` 25-column tab on `1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY` with plain-text Col I Account/SIN + `setBulkUnlistedFolder`, `initBulkSoaSheet`, `uploadBulkUnlistedSoa`, and `saveBulkSoaExtraction`).
+
+--------------------------------------------------------------------------------
+[v3.8.1] - 2026-12-27 — Direct Read-Only Utility Bill V2027 Feed, 100% Internal RBP Status Engine & Full Parity
+--------------------------------------------------------------------------------
+1. Strictly Private, Read-Only Direct Bills Processing V2027 Feed (`Dedicated_AI_AppsScript.js` `v3.8.1-direct-v2027`):
+   - Added `doGet?action=getIrV2027` (with 60-second chunked `CacheService` caching and `?force=1` manual refresh bypass) reading directly from private workbook **`Utility Bill V2027`** (`1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc`) — zero `IMPORTRANGE`, zero link sharing, zero writes.
+   - Joins **`RFP_Request` + `SOA` + `Online_Payment` + `CV_OR`** in memory (`Request ID` primary, `Account + Year + Month` fallback): Online/PRF rows with a `Payment Date` resolve immediately to `PAID` even before CV issuance, `CV_OR` enriches `CV No` / `CV Date` / `Receipt Date` by `RFP No`, and logged `SOA` / pending `Online_Payment` rows surface as `UNDER REVIEW`.
+2. 100% Internal RBP Payment Status Engine & Legacy PRF Backfill (`src/services/billPayment.ts`, `server.ts`, `public/single-index.html`, `src/sandbox/liveReadOnlyAdapter.ts`):
+   - Eliminated `LUT_RBP_Status` formula dependency across React Preview, Express server fallback, Standalone Static HTML, and Sandbox Read-Only mode.
+   - Reconciles Payment Status internally across Direct V2027 (falling back seamlessly to `IR_RFPReqV2027` GViz until Apps Script `v3.8.1-direct-v2027` is deployed) + legacy `IR_RFPReq` + legacy `IR_PRFPayment` pay-date backfill, including December-filed-in-January year adjustment and safe auto-revert to `PENDING` (strictly preserving manual admin statuses).
+   - Linked V2027 records by `Request ID` in `src/App.tsx` so Due & Lapsed and Historical reports inherit missing `dueDate`, billing cycle `From`/`To`, and amounts from `Request Bill Payments` and `AI_SOA_Extractions`.
+3. Full Template, Server, Docs & Package Alignment (`v3.8.1`):
+   - Synchronized in-app Copy Script generators (`getDedicatedAiAppsScriptCode()` in `src/services/billPayment.ts` and `buildDedicatedAiAppsScriptCode()` in `public/single-index.html`) to `v3.8.1-direct-v2027`.
+   - Bumped PWA Service Worker cache (`apechomes-utility-shell-v3.8.1`), Packages menu cache-busters (`?v=3.8.1`), `docs/README.md`, `ANTIGRAVITY.md`, `PROJECT_CONTEXT.md`, and `WORKFLOW_UI_UX_DATAFLOW.md`, synced all 3 HTML mirrors (`HTML_MISMATCH=0`), and rebuilt both clean LF-normalized `.zip` packages in `public/`.
+
+--------------------------------------------------------------------------------
 [v3.7.0] - 2026-12-22 — Running Historical Account Status (Account_Status_History), Inactive Account Blocking, SmartDateInput & Package Parity
 --------------------------------------------------------------------------------
 1. Running Historical Account Status Ledger (`Account_Status_History` on Admin Sheet `1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY`):
