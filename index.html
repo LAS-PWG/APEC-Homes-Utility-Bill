@@ -22783,16 +22783,175 @@ function ensureOneTimePaymentHeaders(sheet) {
       return { isDuplicate: false, matchType: "NONE", reason: "" };
     }
 
+    function bsiParseUtcDate(raw) {
+      const iso = bsiNormalizeIsoDate(raw);
+      if (!iso) return null;
+      const parts = iso.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    }
+
+    function bsiMajorityCycleMonth(fromIso, toIso) {
+      const dFrom = bsiParseUtcDate(fromIso);
+      const dTo = bsiParseUtcDate(toIso);
+      if (!dFrom || !dTo || dTo < dFrom) return null;
+      const diffDays = Math.round((dTo.getTime() - dFrom.getTime()) / 86400000);
+      if (diffDays < 0 || diffDays > 62) return null;
+      const counts = {};
+      for (let i = 0; i <= diffDays; i++) {
+        const d = new Date(dFrom.getTime() + i * 86400000);
+        const key = `${d.getUTCFullYear()}-${d.getUTCMonth()}`;
+        counts[key] = (counts[key] || 0) + 1;
+      }
+      let bestKey = "";
+      let bestCount = -1;
+      Object.keys(counts).forEach(k => {
+        if (counts[k] > bestCount) { bestCount = counts[k]; bestKey = k; }
+      });
+      if (!bestKey) return null;
+      const [y, m] = bestKey.split("-").map(Number);
+      return { year: y, monthIdx: m };
+    }
+
+    function bsiMonthNameToIdx(name) {
+      const s = String(name || "").trim().toLowerCase();
+      if (!s) return -1;
+      return BSI_MONTH_NAMES.findIndex(m => m.toLowerCase() === s || m.toLowerCase().slice(0, 3) === s.slice(0, 3));
+    }
+
+    function bsiInferBillMonthFromHistory(chunk) {
+      if (chunk.billMonthManuallyEdited) {
+        chunk.billMonthBasis = "Manual selection";
+        return;
+      }
+      const accKey = bsiNormalizeAcctKey(chunk.accountNumber || chunk.meralcoSin);
+      const cTo = bsiParseUtcDate(chunk.cycleTo);
+      const dueD = bsiParseUtcDate(chunk.dueDate);
+      const maj = bsiMajorityCycleMonth(chunk.cycleFrom, chunk.cycleTo);
+
+      if (accKey) {
+        const aiMap = typeof getExtractedSoaMap === "function" ? getExtractedSoaMap() : {};
+        const cycleSamples = [];
+        const dueSamples = [];
+
+        (irRfpReqRecords || []).forEach(ir => {
+          if (bsiNormalizeAcctKey(ir.accountNumber) !== accKey) return;
+          const loggedIdx = Number(ir.monthIndex);
+          const loggedYr = Number(ir.year);
+          if (!Number.isFinite(loggedIdx) || loggedIdx < 0 || loggedIdx > 11 || !Number.isFinite(loggedYr) || loggedYr < 2000) return;
+          const loggedAbs = loggedYr * 12 + loggedIdx;
+          const irTo = bsiParseUtcDate(ir.dateTo);
+          if (irTo) {
+            const diff = loggedAbs - (irTo.getUTCFullYear() * 12 + irTo.getUTCMonth());
+            if (diff >= -1 && diff <= 1) cycleSamples.push({ ts: irTo.getTime(), diff });
+          }
+          const irDue = bsiParseUtcDate(ir.dueDate);
+          if (irDue) {
+            const diff = loggedAbs - (irDue.getUTCFullYear() * 12 + irDue.getUTCMonth());
+            if (diff >= -1 && diff <= 1) dueSamples.push({ ts: irDue.getTime(), diff });
+          }
+        });
+
+        (paymentRequests || []).forEach(req => {
+          const st = String(req.status || "").toUpperCase();
+          if (st.includes("CANCEL") || st.includes("REJECT") || st.includes("DISAPPROV") || st.includes("DUPLICATE")) return;
+          if (bsiNormalizeAcctKey(req.accountNumber) !== accKey) return;
+          const loggedIdx = bsiMonthNameToIdx(req.billMonth);
+          if (loggedIdx < 0) return;
+          const ai = aiMap[req.requestId] || null;
+          const rTo = bsiParseUtcDate(ai && ai.cycleTo);
+          const rDue = bsiParseUtcDate(req.dueDate || (ai && ai.dueDate));
+          const refDate = rTo || rDue;
+          if (!refDate) return;
+          const refYr = Number(req.billYear) || refDate.getUTCFullYear();
+          const candidates = [refYr - 1, refYr, refYr + 1].map(y => y * 12 + loggedIdx);
+          if (rTo) {
+            const base = rTo.getUTCFullYear() * 12 + rTo.getUTCMonth();
+            const best = candidates.reduce((a, b) => Math.abs(b - base) < Math.abs(a - base) ? b : a);
+            const diff = best - base;
+            if (diff >= -1 && diff <= 1) cycleSamples.push({ ts: rTo.getTime(), diff });
+          }
+          if (rDue) {
+            const base = rDue.getUTCFullYear() * 12 + rDue.getUTCMonth();
+            const best = candidates.reduce((a, b) => Math.abs(b - base) < Math.abs(a - base) ? b : a);
+            const diff = best - base;
+            if (diff >= -1 && diff <= 1) dueSamples.push({ ts: rDue.getTime(), diff });
+          }
+        });
+
+        const pickMajorityOffset = (samples) => {
+          const recent = samples.sort((a, b) => b.ts - a.ts).slice(0, 6);
+          if (!recent.length) return null;
+          const votes = {};
+          recent.forEach(s => { votes[s.diff] = (votes[s.diff] || 0) + 1; });
+          const sorted = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+          return { offset: Number(sorted[0][0]), count: recent.length };
+        };
+
+        if (cTo && cycleSamples.length > 0) {
+          const res = pickMajorityOffset(cycleSamples);
+          if (res) {
+            const targetAbs = (cTo.getUTCFullYear() * 12 + cTo.getUTCMonth()) + res.offset;
+            const y = Math.floor(targetAbs / 12);
+            const mIdx = ((targetAbs % 12) + 12) % 12;
+            chunk.billMonth = BSI_MONTH_NAMES[mIdx];
+            chunk.billYear = String(y);
+            const sign = res.offset > 0 ? `+${res.offset}` : String(res.offset);
+            chunk.billMonthBasis = `Matched cycle history (${res.count} ${res.count === 1 ? "cycle" : "cycles"}, ${sign} mo from cycle end)`;
+            return;
+          }
+        }
+
+        if (dueD && dueSamples.length > 0) {
+          const res = pickMajorityOffset(dueSamples);
+          if (res) {
+            const targetAbs = (dueD.getUTCFullYear() * 12 + dueD.getUTCMonth()) + res.offset;
+            const y = Math.floor(targetAbs / 12);
+            const mIdx = ((targetAbs % 12) + 12) % 12;
+            chunk.billMonth = BSI_MONTH_NAMES[mIdx];
+            chunk.billYear = String(y);
+            const sign = res.offset > 0 ? `+${res.offset}` : String(res.offset);
+            chunk.billMonthBasis = `Matched due-date history (${res.count} ${res.count === 1 ? "record" : "records"}, ${sign} mo from due date)`;
+            return;
+          }
+        }
+      }
+
+      if (maj) {
+        chunk.billMonth = BSI_MONTH_NAMES[maj.monthIdx];
+        chunk.billYear = String(maj.year);
+        chunk.billMonthBasis = "From SOA billing cycle (no prior history)";
+        return;
+      }
+      if (cTo) {
+        chunk.billMonth = BSI_MONTH_NAMES[cTo.getUTCMonth()];
+        chunk.billYear = String(cTo.getUTCFullYear());
+        chunk.billMonthBasis = "From SOA cycle end date (no prior history)";
+        return;
+      }
+      if (dueD) {
+        chunk.billMonth = BSI_MONTH_NAMES[dueD.getUTCMonth()];
+        chunk.billYear = String(dueD.getUTCFullYear());
+        chunk.billMonthBasis = "From SOA due date (no prior history)";
+        return;
+      }
+      chunk.billMonthBasis = "Batch default (cycle/due unreadable)";
+    }
+
     function bsiRecomputeChunk(chunk, preserveSelection) {
-      const candidateKeys = [
-        bsiNormalizeAcctKey(chunk.accountNumber),
-        bsiNormalizeAcctKey(chunk.secondaryAccountRef),
-        bsiNormalizeAcctKey(chunk.meralcoSin),
-        bsiNormalizeAcctKey(chunk.meralcoCan)
-      ].filter(Boolean);
-      const matchedBiller = candidateKeys.length > 0
-        ? (billers || []).find(b => candidateKeys.includes(bsiNormalizeAcctKey(b.accountNumber)))
-        : null;
+      // Strictly prioritize Page 2 Meralco Service ID Number (SIN) — NEVER let Page 1 CAN override an unlisted SIN
+      const primaryKey = bsiNormalizeAcctKey(chunk.accountNumber || chunk.meralcoSin);
+      const sinKey = bsiNormalizeAcctKey(chunk.meralcoSin);
+      let matchedBiller = null;
+      if (primaryKey || sinKey) {
+        const primarySet = [primaryKey, sinKey].filter(Boolean);
+        matchedBiller = (billers || []).find(b => primarySet.includes(bsiNormalizeAcctKey(b.accountNumber))) || null;
+      } else {
+        const fallbackKeys = [bsiNormalizeAcctKey(chunk.secondaryAccountRef), bsiNormalizeAcctKey(chunk.meralcoCan)].filter(Boolean);
+        matchedBiller = fallbackKeys.length > 0
+          ? ((billers || []).find(b => fallbackKeys.includes(bsiNormalizeAcctKey(b.accountNumber))) || null)
+          : null;
+      }
       if (matchedBiller) {
         const inactive = typeof isAccountInactive === "function" ? isAccountInactive(matchedBiller) : String(matchedBiller.accountStatus || "").toLowerCase() === "inactive";
         chunk.matchedBiller = matchedBiller;
@@ -22806,6 +22965,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         chunk.accountListStatus = "UNLISTED";
         chunk.routingDecision = "UNLISTED_OWN_FOLDER_ONLY";
       }
+      bsiInferBillMonthFromHistory(chunk);
       chunk.duplicate = bsiEvaluateDuplicate(chunk);
       if (!preserveSelection && chunk.runStatus === "IDLE") {
         chunk.selected = !chunk.duplicate.isDuplicate;
@@ -22941,12 +23101,14 @@ function ensureOneTimePaymentHeaders(sheet) {
                 target.isNewStatement = Boolean(item.isFirstPageOfSoa ?? item.isNewStatement);
                 const detSin = String(item.meralcoSin || "").trim();
                 const detCan = String(item.meralcoCan || "").trim();
-                const detPrimary = String(item.accountNumberOrSin || item.accountNumber || detSin || detCan || "").trim();
-                const detSecondary = String(item.secondaryAccountRef || (detCan && detCan !== detPrimary ? detCan : (detSin && detSin !== detPrimary ? detSin : "")) || "").trim();
+                // Strictly keep Page 2 SIN as primary — do NOT copy Page 1 CAN into accountNumber
+                const rawPrimary = String(item.accountNumberOrSin || item.accountNumber || "").trim();
+                const detPrimary = detSin || (rawPrimary && rawPrimary !== detCan ? rawPrimary : "");
+                const detSecondary = String(item.secondaryAccountRef || detCan || "").trim();
                 target.meralcoSin = detSin;
                 target.meralcoCan = detCan;
                 target.accountNumber = detPrimary;
-                target.secondaryAccountRef = detSecondary;
+                target.secondaryAccountRef = detSecondary && detSecondary !== detPrimary ? detSecondary : "";
                 target.dueDate = bsiNormalizeIsoDate(item.dueDateIso || item.dueDate) || "";
                 target.cycleFrom = bsiNormalizeIsoDate(item.cycleFrom) || "";
                 target.cycleTo = bsiNormalizeIsoDate(item.cycleTo) || "";
@@ -22961,7 +23123,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         if (!usedGeminiBoundary) {
           for (let i = 0; i < renderedPages.length; i++) {
             const pg = renderedPages[i];
-            setProgress(`Browser OCR scanning page ${pg.pageNumber} of ${total} for SIN/CAN, Due Date & Cycle...`, 40 + ((i + 1) / Math.max(1, total)) * 55);
+            setProgress(`Browser OCR scanning page ${pg.pageNumber} of ${total} for Page 2 SIN, Due Date & Cycle...`, 40 + ((i + 1) / Math.max(1, total)) * 55);
             let txt = pg.textLayer || "";
             if (txt.length < 40 && window.Tesseract) {
               const img = new Image();
@@ -22982,9 +23144,9 @@ function ensureOneTimePaymentHeaders(sheet) {
                   zc.width = 0; zc.height = 0;
                 }
               };
-              // Scan Top 62% (CAN box, SIN Service Info, Billing Cycle, Due Date) AND Bottom 32% (Meralco Payment Stub with CAN & SIN)
-              const topTxt = await runZoneOcr(0, 0.62);
-              const stubTxt = await runZoneOcr(0.68, 0.32);
+              // Scan Top 72% (covers Page 1 CAN/Due/Cycle AND Page 2 Service Info / 12-digit SIN block) + Bottom 28% stub
+              const topTxt = await runZoneOcr(0, 0.72);
+              const stubTxt = await runZoneOcr(0.72, 0.28);
               txt = `${topTxt}\n${stubTxt}`.trim();
             }
             const parsed = typeof parsePhilippineUtilityBillText === "function"
@@ -22996,9 +23158,11 @@ function ensureOneTimePaymentHeaders(sheet) {
             };
             const sinVal = cleanParsedVal(parsed.meralcoSin);
             const canVal = cleanParsedVal(parsed.meralcoCan);
-            const primVal = cleanParsedVal(parsed.primaryAccountNumber) || sinVal || canVal || cleanParsedVal(parsed.extractedAccountNumber);
-            const secVal = (canVal && canVal !== primVal) ? canVal : ((sinVal && sinVal !== primVal) ? sinVal : "");
-            const hasPage1 = /\bpage\s*1\s*(of|\/)\s*[1-9]/i.test(txt) || /\bservice\s*id\s*(?:number|no)|customer\s*account\s*(?:number|no)|\bamount\s*due|\btotal\s*amount\s*due/i.test(txt);
+            const rawPrimary = cleanParsedVal(parsed.primaryAccountNumber) || cleanParsedVal(parsed.extractedAccountNumber);
+            // Keep Page 1 CAN strictly in meralcoCan/secondaryAccountRef; use Page 2 SIN as accountNumber
+            const primVal = sinVal || (rawPrimary && rawPrimary !== canVal ? rawPrimary : "");
+            const secVal = canVal && canVal !== primVal ? canVal : "";
+            const hasPage1 = /\bpage\s*1\s*(of|\/)\s*[1-9]/i.test(txt) || /\bcustomer\s*account\s*(?:number|no)|\bplease\s*pay\s*(?:on\s*or\s*before|before)|\btotal\s*amount\s*due/i.test(txt);
             const hasPageCont = /\bpage\s*[2-9]\s*(of|\/)\s*[2-9]/i.test(txt) && !/\bpage\s*1\b/i.test(txt);
             pg.meralcoSin = sinVal;
             pg.meralcoCan = canVal;
@@ -23038,8 +23202,8 @@ function ensureOneTimePaymentHeaders(sheet) {
         return {
           splitId: `${bsiState.batchId}-${String(idx).padStart(3, "0")}`,
           pageNumbers: [pg.pageNumber],
-          accountNumber: pg.accountNumber || "",
-          secondaryAccountRef: pg.secondaryAccountRef || "",
+          accountNumber: pg.meralcoSin || pg.accountNumber || "",
+          secondaryAccountRef: pg.meralcoCan || pg.secondaryAccountRef || "",
           meralcoSin: pg.meralcoSin || "",
           meralcoCan: pg.meralcoCan || "",
           dueDate: dueIso,
@@ -23047,6 +23211,8 @@ function ensureOneTimePaymentHeaders(sheet) {
           cycleTo: pg.cycleTo || "",
           billMonth,
           billYear,
+          billMonthBasis: "",
+          billMonthManuallyEdited: false,
           biller: pg.biller || bsiState.defaults.billerHint,
           site: "",
           matchedBiller: null,
@@ -23063,29 +23229,41 @@ function ensureOneTimePaymentHeaders(sheet) {
         };
       };
 
-      bsiState.pages.forEach((pg, i) => {
+      bsiState.pages.forEach((pg) => {
         if (!current) {
           current = makeChunk(pg, 1);
           chunks.push(current);
           return;
         }
-        const curKeys = [bsiNormalizeAcctKey(current.accountNumber), bsiNormalizeAcctKey(current.secondaryAccountRef)].filter(Boolean);
-        const pgKeys = [bsiNormalizeAcctKey(pg.accountNumber), bsiNormalizeAcctKey(pg.secondaryAccountRef)].filter(Boolean);
-        const sameAcct = curKeys.length > 0 && pgKeys.length > 0 && pgKeys.some(k => curKeys.includes(k));
+        // Compare SIN-to-SIN and CAN-to-CAN so Page 1 (CAN) + Page 2 (SIN) stay grouped in the SAME SOA!
+        const curSin = bsiNormalizeAcctKey(current.meralcoSin || current.accountNumber);
+        const pgSin = bsiNormalizeAcctKey(pg.meralcoSin || pg.accountNumber);
+        const curCan = bsiNormalizeAcctKey(current.meralcoCan || current.secondaryAccountRef);
+        const pgCan = bsiNormalizeAcctKey(pg.meralcoCan || pg.secondaryAccountRef);
+        const sinChanged = Boolean(curSin && pgSin && curSin !== pgSin);
+        const canChanged = Boolean(curCan && pgCan && curCan !== pgCan);
+        const sameAcct = Boolean((curSin && pgSin && curSin === pgSin) || (curCan && pgCan && curCan === pgCan));
         const curDue = bsiNormalizeIsoDate(current.dueDate);
         const pgDue = bsiNormalizeIsoDate(pg.dueDate);
-        const acctChanged = Boolean(pgKeys.length > 0 && curKeys.length > 0 && !sameAcct);
-        const dueChanged = Boolean(pgDue && curDue && pgDue !== curDue && (!pgKeys.length || sameAcct));
-        const shouldSplit = acctChanged || dueChanged || (pg.isNewStatement && current.pageNumbers.length >= 2);
+        const dueChanged = Boolean(pgDue && curDue && pgDue !== curDue && (!pgSin || sameAcct));
+        const shouldSplit = sinChanged || canChanged || dueChanged || (pg.isNewStatement && current.pageNumbers.length >= 2);
         if (shouldSplit) {
           current = makeChunk(pg, chunks.length + 1);
           chunks.push(current);
         } else {
           current.pageNumbers.push(pg.pageNumber);
-          if (!current.accountNumber && pg.accountNumber) current.accountNumber = pg.accountNumber;
-          if (!current.secondaryAccountRef && pg.secondaryAccountRef) current.secondaryAccountRef = pg.secondaryAccountRef;
-          if (!current.meralcoSin && pg.meralcoSin) current.meralcoSin = pg.meralcoSin;
+          // ALWAYS promote Page 2's 12-digit Service ID Number (SIN) as primary accountNumber!
+          if (pg.meralcoSin) {
+            current.meralcoSin = pg.meralcoSin;
+            current.accountNumber = pg.meralcoSin;
+          } else if (!current.accountNumber && pg.accountNumber) {
+            current.accountNumber = pg.accountNumber;
+          }
           if (!current.meralcoCan && pg.meralcoCan) current.meralcoCan = pg.meralcoCan;
+          if (!current.secondaryAccountRef && (pg.meralcoCan || pg.secondaryAccountRef)) {
+            const ref = pg.meralcoCan || pg.secondaryAccountRef;
+            if (ref !== current.accountNumber) current.secondaryAccountRef = ref;
+          }
           if (!current.dueDate && pg.dueDate) current.dueDate = bsiNormalizeIsoDate(pg.dueDate);
           if (!current.cycleFrom && pg.cycleFrom) current.cycleFrom = pg.cycleFrom;
           if (!current.cycleTo && pg.cycleTo) current.cycleTo = pg.cycleTo;
@@ -23112,8 +23290,25 @@ function ensureOneTimePaymentHeaders(sheet) {
       const c = bsiState.chunks[idx];
       if (!c) return;
       c[field] = String(val || "").trim();
+      if (field === "billMonth") c.billMonthManuallyEdited = true;
       bsiRecomputeChunk(c, true);
       bsiRenderChunks();
+    }
+
+    function bsiOpenLedger(idx) {
+      const c = bsiState.chunks[idx];
+      if (!c || !c.accountNumber) return;
+      if (typeof openAccountMonthlyHistoryModal === "function" && typeof normalizeAccountKey === "function") {
+        openAccountMonthlyHistoryModal(normalizeAccountKey(c.accountNumber));
+      }
+    }
+
+    function bsiOpenTimeline(idx) {
+      const c = bsiState.chunks[idx];
+      if (!c || !c.accountNumber) return;
+      if (typeof openHistoricalTimelineModal === "function" && typeof normalizeAccountLookupKey === "function") {
+        openHistoricalTimelineModal(normalizeAccountLookupKey(c.accountNumber));
+      }
     }
 
     function bsiMergeChunkUp(idx) {
@@ -23121,7 +23316,18 @@ function ensureOneTimePaymentHeaders(sheet) {
       const prev = bsiState.chunks[idx - 1];
       const curr = bsiState.chunks[idx];
       prev.pageNumbers = [...prev.pageNumbers, ...curr.pageNumbers].sort((a, b) => a - b);
-      if (!prev.accountNumber && curr.accountNumber) prev.accountNumber = curr.accountNumber;
+      const mergedSin = prev.meralcoSin || curr.meralcoSin || "";
+      const mergedCan = prev.meralcoCan || curr.meralcoCan || "";
+      if (mergedSin) {
+        prev.meralcoSin = mergedSin;
+        prev.accountNumber = mergedSin;
+      } else if (!prev.accountNumber && curr.accountNumber) {
+        prev.accountNumber = curr.accountNumber;
+      }
+      if (mergedCan) {
+        prev.meralcoCan = mergedCan;
+        if (mergedCan !== prev.accountNumber) prev.secondaryAccountRef = mergedCan;
+      }
       if (!prev.dueDate && curr.dueDate) prev.dueDate = curr.dueDate;
       if (!prev.cycleFrom && curr.cycleFrom) prev.cycleFrom = curr.cycleFrom;
       if (!prev.cycleTo && curr.cycleTo) prev.cycleTo = curr.cycleTo;
@@ -23138,14 +23344,23 @@ function ensureOneTimePaymentHeaders(sheet) {
       const leftPages = c.pageNumbers.slice(0, pos);
       const rightPages = c.pageNumbers.slice(pos);
       c.pageNumbers = leftPages;
-      const firstRight = bsiState.pages.find(p => p.pageNumber === rightPages[0]) || {};
+      const rightObjs = rightPages.map(n => bsiState.pages.find(p => p.pageNumber === n)).filter(Boolean);
+      const firstRight = rightObjs[0] || {};
+      const rightSin = (rightObjs.find(p => p.meralcoSin) || {}).meralcoSin || "";
+      const rightCan = (rightObjs.find(p => p.meralcoCan) || {}).meralcoCan || "";
+      const rightAcc = rightSin || firstRight.accountNumber || "";
       const newChunk = {
         ...c,
         pageNumbers: rightPages,
-        accountNumber: firstRight.accountNumber || "",
+        accountNumber: rightAcc,
+        meralcoSin: rightSin,
+        meralcoCan: rightCan,
+        secondaryAccountRef: rightCan && rightCan !== rightAcc ? rightCan : (firstRight.secondaryAccountRef || ""),
         dueDate: bsiNormalizeIsoDate(firstRight.dueDate || ""),
         cycleFrom: firstRight.cycleFrom || "",
         cycleTo: firstRight.cycleTo || "",
+        billMonthManuallyEdited: false,
+        billMonthBasis: "",
         runStatus: "IDLE",
         runMessage: "",
         requestId: "",
@@ -23277,7 +23492,8 @@ function ensureOneTimePaymentHeaders(sheet) {
                 ${dupBadge}
                 ${statusBadge}
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${c.accountNumber ? `<button type="button" onclick="bsiOpenLedger(${idx})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-600 text-indigo-700 dark:text-indigo-300 hover:text-white border border-indigo-500/25 text-[11px] font-bold transition-colors cursor-pointer" title="Inspect 12-Month Account Ledger & Historical Cycles"><i data-lucide="calendar-days" class="w-3 h-3"></i><span>12-Mo Ledger</span></button><button type="button" onclick="bsiOpenTimeline(${idx})" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#222] hover:bg-slate-200 dark:hover:bg-[#2d2d2d] text-slate-700 dark:text-neutral-200 border border-slate-200 dark:border-[#333] text-[11px] font-semibold transition-colors cursor-pointer" title="Open Historical Billing Cycle & Due-Date Timeline"><i data-lucide="clock" class="w-3 h-3"></i><span>Timeline</span></button>` : ""}
                 ${idx > 0 && !bsiState.isRunning ? `<button type="button" onclick="bsiMergeChunkUp(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#222] hover:bg-slate-200 dark:hover:bg-[#2d2d2d] text-[11px] font-semibold text-slate-700 dark:text-neutral-200 cursor-pointer">&uarr; Merge Up</button>` : ""}
                 ${c.driveUrl ? `<a href="${escapeHtml(c.driveUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold hover:underline">Open Split PDF &nearr;</a>` : ""}
               </div>
@@ -23288,8 +23504,9 @@ function ensureOneTimePaymentHeaders(sheet) {
 
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
               <div class="sm:col-span-2">
-                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Account / SIN ${c.site ? "• " + escapeHtml(c.site) : ""}</label>
-                <input type="text" value="${escapeHtml(c.accountNumber)}" ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'accountNumber', this.value)" placeholder="Account / SIN" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] font-mono text-xs text-slate-900 dark:text-white" />
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Service ID Number (SIN &middot; Page 2) ${c.site ? "• " + escapeHtml(c.site) : ""}</label>
+                <input type="text" value="${escapeHtml(c.accountNumber)}" ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'accountNumber', this.value)" placeholder="12-digit Meralco Service ID No." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] font-mono text-xs text-slate-900 dark:text-white" />
+                ${(c.meralcoCan || c.secondaryAccountRef) && (c.meralcoCan || c.secondaryAccountRef) !== c.accountNumber ? `<div class="mt-0.5 text-[10px] font-mono text-slate-500 dark:text-neutral-400">Page 1 CAN ref: ${escapeHtml(c.meralcoCan || c.secondaryAccountRef)} (using Page 2 SIN)</div>` : ""}
               </div>
               <div>
                 <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Due Date</label>
@@ -23298,6 +23515,7 @@ function ensureOneTimePaymentHeaders(sheet) {
               <div>
                 <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Bill Month</label>
                 <select ${bsiState.isRunning ? "disabled" : ""} onchange="bsiUpdateChunkField(${idx}, 'billMonth', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#1c1c1c] border border-slate-300 dark:border-[#333] text-xs text-slate-900 dark:text-white">${monthOptions}</select>
+                ${c.billMonthBasis ? `<div class="mt-0.5 text-[10px] leading-tight ${/history/i.test(c.billMonthBasis) ? "text-indigo-600 dark:text-indigo-400 font-medium" : "text-slate-500 dark:text-neutral-400"}" title="${escapeHtml(c.billMonthBasis)}">${escapeHtml(c.billMonthBasis)}</div>` : ""}
               </div>
               <div>
                 <label class="block text-[10px] font-bold uppercase text-slate-400 mb-0.5">Cycle From</label>
@@ -23460,17 +23678,20 @@ function ensureOneTimePaymentHeaders(sheet) {
               };
               const extSin = cleanExtId(ext.meralcoSin);
               const extCan = cleanExtId(ext.meralcoCan);
-              const extFirstRef = Array.isArray(ext.extractedAccountReferences)
-                ? (ext.extractedAccountReferences.map(cleanExtId).find(Boolean) || "")
-                : "";
-              const extAcc = extSin || cleanExtId(ext.primaryAccountNumber) || extCan || cleanExtId(ext.extractedAccountNumber) || extFirstRef;
+              const extNonCanPrimary = cleanExtId(ext.primaryAccountNumber && ext.primaryAccountNumber !== extCan ? ext.primaryAccountNumber : "");
               if (extSin) c.meralcoSin = extSin;
               if (extCan) c.meralcoCan = extCan;
-              if (!c.accountNumber && extAcc) c.accountNumber = extAcc;
-              if (!c.secondaryAccountRef) {
-                if (extCan && extCan !== c.accountNumber) c.secondaryAccountRef = extCan;
-                else if (extSin && extSin !== c.accountNumber) c.secondaryAccountRef = extSin;
+              // Strictly promote Page 2 Service ID Number (SIN) over empty OR Page 1 CAN
+              const existingIsCanOnly = Boolean(c.accountNumber) && (
+                (extCan && bsiNormalizeAcctKey(c.accountNumber) === bsiNormalizeAcctKey(extCan)) ||
+                (c.meralcoCan && bsiNormalizeAcctKey(c.accountNumber) === bsiNormalizeAcctKey(c.meralcoCan))
+              );
+              if (extSin && (!c.accountNumber || existingIsCanOnly)) {
+                c.accountNumber = extSin;
+              } else if (!c.accountNumber && extNonCanPrimary) {
+                c.accountNumber = extNonCanPrimary;
               }
+              if (extCan && extCan !== c.accountNumber) c.secondaryAccountRef = extCan;
               if (!c.dueDate && (ext.dueDateIso || ext.dueDate)) c.dueDate = bsiNormalizeIsoDate(ext.dueDateIso || ext.dueDate);
               if (!c.cycleFrom && ext.cycleFrom) c.cycleFrom = bsiNormalizeIsoDate(ext.cycleFrom);
               if (!c.cycleTo && ext.cycleTo) c.cycleTo = bsiNormalizeIsoDate(ext.cycleTo);
