@@ -1610,6 +1610,16 @@
             <span id="loginBtnText">Sign In</span>
             <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
           </button>
+
+          <div class="pt-2 text-center border-t border-slate-200 dark:border-royal-800/60">
+            <button
+              type="button"
+              onclick="openRequestAccessModalStatic()"
+              class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center space-x-1 cursor-pointer"
+            >
+              <span>Need an account? Request Portal Access</span>
+            </button>
+          </div>
         </form>
       </div>
     </div>
@@ -1751,6 +1761,7 @@
                   <button id="tabBtn-user-management" onclick="switchTab('user-management')" class="nav-action-btn inline-flex items-center space-x-1 px-2 sm:px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap bg-white dark:bg-[#222222] text-slate-700 dark:text-royal-100 border border-slate-300 dark:border-[#383838] hover:border-indigo-400 dark:hover:border-indigo-500/60">
                     <i data-lucide="users" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 flex-shrink-0"></i>
                     <span>Users</span>
+                    <span id="navUsersPendingBadgeStatic" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-tight bg-slate-200 dark:bg-[#333] text-slate-600 dark:text-neutral-300" title="Pending access requests">0</span>
                   </button>
                   <button id="tabBtn-account-management" onclick="switchTab('account-management')" class="nav-action-btn inline-flex items-center space-x-1 px-2 sm:px-2.5 py-1 rounded-lg transition-all cursor-pointer whitespace-nowrap bg-white dark:bg-[#222222] text-slate-700 dark:text-royal-100 border border-slate-300 dark:border-[#383838] hover:border-emerald-400 dark:hover:border-emerald-500/60">
                     <i data-lucide="database" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-500 flex-shrink-0"></i>
@@ -3389,6 +3400,30 @@ Submit and track your monthly utility payments directly through your account.</p
               <button type="button" onclick="document.getElementById('userMgmtSyncNotice').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
+            </div>
+
+            <!-- ACCESS REQUESTS APPROVAL PANEL (ADMIN + ADMIN_ACCESS_REQUESTS MOD) -->
+            <div id="accessRequestsApprovalPanelStatic" class="hidden mb-5 rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/15 p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <h4 class="text-sm font-bold text-slate-900 dark:text-white">Access Request Approvals</h4>
+                    <span id="arPendingBadgeStatic" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">0 Pending</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-neutral-400">Stored in <span class="font-mono">Access_Requests</span> (safe UserData workbook) — auto-checks existing users &amp; next User ID</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="arStatusFilterStatic" onchange="renderAccessRequestsListStatic()" class="px-2.5 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#121212] text-slate-900 dark:text-white">
+                    <option value="PENDING">Pending</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="ALL">All</option>
+                  </select>
+                  <button type="button" onclick="loadAccessRequestsStatic(true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#1e1e1e] border border-slate-300 dark:border-[#333] text-slate-700 dark:text-neutral-200 hover:bg-slate-100 dark:hover:bg-[#262626] cursor-pointer">Sync</button>
+                </div>
+              </div>
+              <div id="arProvisionedBannerStatic" class="hidden p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"></div>
+              <div id="arListContainerStatic" class="space-y-2.5"></div>
             </div>
 
             <!-- CONFIGURE LEVEL DEFAULT ACCESS PANEL -->
@@ -6583,6 +6618,148 @@ function ensureOneTimePaymentHeaders(sheet) {
     </div>
   </footer>
 
+  <!-- TOP-LEVEL VIEWPORT MODALS FOR REQUEST ACCESS & APPROVAL (OUTSIDE TRANSFORMED CONTAINERS) -->
+  <div id="requestAccessModalStatic" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-white dark:bg-[#141726] border border-slate-200 dark:border-amber-400/35 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-[#262b42] flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Request Portal Access</h3>
+          <p class="text-[11px] text-slate-500 dark:text-neutral-400">Submitted for Administrator approval — credentials will be issued once approved</p>
+        </div>
+        <button type="button" onclick="closeRequestAccessModalStatic()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-[#262626] cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 max-h-[82vh] overflow-y-auto">
+        <div id="reqAccessSuccessBoxStatic" class="hidden text-center py-6 space-y-4">
+          <div class="text-base font-bold text-emerald-600 dark:text-emerald-400">Access Request Submitted</div>
+          <p class="text-xs text-slate-600 dark:text-neutral-300">Reference ID: <span id="reqAccessRefIdStatic" class="font-mono font-bold text-blue-600 dark:text-blue-400"></span></p>
+          <p class="text-xs text-slate-500 dark:text-neutral-400 max-w-md mx-auto">Your request is now <strong>PENDING</strong> Administrator approval. Once approved, your login credentials will be sent via Viber or Email.</p>
+          <button type="button" onclick="closeRequestAccessModalStatic()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">Back to Sign In</button>
+        </div>
+        <form id="reqAccessFormStatic" onsubmit="handleSubmitRequestAccessStatic(event)" class="space-y-3.5">
+          <div id="reqAccessErrorBoxStatic" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-400"></div>
+          <div id="reqAccessExistingWarnStatic" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">First Name <span class="text-red-500">*</span></label>
+              <input id="raFirstName" type="text" required oninput="onReqAccessNameInputStatic()" placeholder="e.g., Juan" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Last Name <span class="text-red-500">*</span></label>
+              <input id="raLastName" type="text" required oninput="onReqAccessNameInputStatic()" placeholder="e.g., De La Peña" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Company Email <span class="text-red-500">*</span></label>
+              <input id="raEmail" type="email" required placeholder="name@apechomes.com" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Viber / Mobile Number <span class="text-red-500">*</span></label>
+              <input id="raViber" type="text" required placeholder="e.g., 0917-123-4567" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Assigned Site / Project <span class="text-red-500">*</span></label>
+              <input id="raSite" type="text" required list="raSitesDatalistStatic" placeholder="e.g., VHG, MHS, Head Office" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+              <datalist id="raSitesDatalistStatic"></datalist>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Employee ID <span class="text-slate-400 font-normal">(Optional)</span></label>
+              <input id="raEmpId" type="text" placeholder="e.g., EMP-1042" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Department / Position <span class="text-red-500">*</span></label>
+              <input id="raDeptPos" type="text" required placeholder="e.g., Site Admin / Property Officer" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Immediate Supervisor <span class="text-red-500">*</span></label>
+              <input id="raSupervisor" type="text" required placeholder="Supervisor / Approver Full Name" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1 whitespace-nowrap">Reason for Access <span class="text-red-500">*</span></label>
+            <input id="raReason" type="text" required placeholder="e.g., Assigned to file monthly Power & Water utility bills for VHG" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+          </div>
+          <div class="pt-3 flex items-center justify-end space-x-2 border-t border-slate-200 dark:border-[#262b42]">
+            <button type="button" onclick="closeRequestAccessModalStatic()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] cursor-pointer">Cancel</button>
+            <button id="raSubmitBtnStatic" type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow cursor-pointer">Submit Access Request</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="arApproveModalStatic" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-white dark:bg-[#141726] border border-slate-200 dark:border-amber-400/35 rounded-2xl shadow-2xl p-5 space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-[#262b42] pb-3">
+        <div>
+          <h4 id="arAppModalTitleStatic" class="text-sm font-bold text-slate-900 dark:text-white">Approve &amp; Provision User</h4>
+          <p id="arAppModalSubStatic" class="text-[11px] font-mono text-slate-500 dark:text-neutral-400"></p>
+        </div>
+        <button type="button" onclick="closeApproveAccessModalStatic()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-[#262626] cursor-pointer">✕</button>
+      </div>
+      <div id="arAppErrorStatic" class="hidden p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-600 dark:text-red-400"></div>
+      <div id="arAppMatchWarnStatic" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs text-amber-800 dark:text-amber-300"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1">User ID Prefix</label>
+          <select id="arAppPrefixStatic" onchange="onApprovePrefixChangeStatic()" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white">
+            <option value="Site-User-">Site-User-</option>
+            <option value="PWG-User-">PWG-User-</option>
+            <option value="ORT-SubAdmin-">ORT-SubAdmin-</option>
+            <option value="ORT-Admin-">ORT-Admin-</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1">Assigned User ID</label>
+          <input id="arAppUserIdStatic" type="text" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1">Username</label>
+          <input id="arAppUsernameStatic" type="text" class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1">Auto Default Password (JDelapena4567)</label>
+          <input id="arAppDefaultPwStatic" type="text" class="w-full px-3 py-2 text-xs font-mono font-bold rounded-xl border border-amber-400/60 bg-amber-50/40 dark:bg-amber-950/20 text-slate-900 dark:text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1">Access Level</label>
+          <select id="arAppLevelStatic" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white">
+            <option value="Level 1">Level 1</option>
+            <option value="Level 2" selected>Level 2</option>
+            <option value="Level 3">Level 3</option>
+            <option value="Sub-Administrator">Sub-Administrator</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-700 dark:text-neutral-300 mb-1">Approval Remarks (Optional)</label>
+        <input id="arAppRemarksStatic" type="text" placeholder="e.g., Verified with supervisor" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+      </div>
+      <div class="pt-2 border-t border-slate-200 dark:border-[#262b42] flex items-center justify-end space-x-2">
+        <button type="button" onclick="closeApproveAccessModalStatic()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] cursor-pointer">Cancel</button>
+        <button id="arAppConfirmBtnStatic" type="button" onclick="confirmApproveAccessRequestStatic()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer">Approve &amp; Create User</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="arRejectModalStatic" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-md bg-white dark:bg-[#141726] border border-slate-200 dark:border-amber-400/35 rounded-2xl shadow-2xl p-5 space-y-4">
+      <h4 id="arRejTitleStatic" class="text-sm font-bold text-slate-900 dark:text-white">Reject Access Request</h4>
+      <input id="arRejReasonStatic" type="text" placeholder="Reason for rejection" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-[#333] bg-white dark:bg-[#0f172a] text-slate-900 dark:text-white" />
+      <div class="flex items-center justify-end space-x-2">
+        <button type="button" onclick="closeRejectAccessModalStatic()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-[#262626] cursor-pointer">Cancel</button>
+        <button id="arRejConfirmBtnStatic" type="button" onclick="confirmRejectAccessRequestStatic()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================== -->
   <!-- SCRIPT LOGIC (STANDALONE CONSOLIDATED)     -->
   <!-- ========================================== -->
@@ -6781,6 +6958,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         groupTitle: "6. Admin-Only System Modules",
         items: [
           { id: "ADMIN_USER_MGMT", label: "User Accounts & Security" },
+          { id: "ADMIN_ACCESS_REQUESTS", label: "Approve Access Requests" },
           { id: "ADMIN_WEBHOOK_SETUP", label: "Webhook & Apps Script Config" },
           { id: "ADMIN_DATA_SYNC", label: "Database Sync & Batch Encrypt" },
           { id: "ADMIN_EXPORT_PKG", label: "Download Deployment Packages" }
@@ -7642,14 +7820,27 @@ function ensureOneTimePaymentHeaders(sheet) {
       // Grouped Admin Navigation Bar
       const adminNavGroup = document.getElementById("adminNavGroup");
       const canManageUsers = isAdminOrSub || hasUserPermission(currentUser, "ADMIN_USER_MGMT");
+      const canApproveAccessRequests = isAdmin || hasUserPermission(currentUser, "ADMIN_ACCESS_REQUESTS");
       const canManageAccounts = isAdminOrSub || hasUserPermission(currentUser, "SUBADMIN_ACCT_MGMT");
       if (adminNavGroup) {
-        if (isAdminOrSub || canManageUsers || canManageAccounts) {
+        if (isAdminOrSub || canManageUsers || canApproveAccessRequests || canManageAccounts) {
           adminNavGroup.classList.remove("hidden");
           adminNavGroup.classList.add("inline-flex");
         } else {
           adminNavGroup.classList.add("hidden");
           adminNavGroup.classList.remove("inline-flex");
+        }
+      }
+      const arPanelStatic = document.getElementById("accessRequestsApprovalPanelStatic");
+      const navUsersBadge = document.getElementById("navUsersPendingBadgeStatic");
+      if (arPanelStatic) {
+        if (canApproveAccessRequests) {
+          arPanelStatic.classList.remove("hidden");
+          if (navUsersBadge) navUsersBadge.classList.remove("hidden");
+          if (typeof loadAccessRequestsStatic === "function") loadAccessRequestsStatic(false);
+        } else {
+          arPanelStatic.classList.add("hidden");
+          if (navUsersBadge) navUsersBadge.classList.add("hidden");
         }
       }
 
@@ -7780,9 +7971,9 @@ function ensureOneTimePaymentHeaders(sheet) {
         adminEnrollScopeWrapper.classList.remove("flex");
       }
 
-      if (isAdminOrSub || canManageUsers || canManageAccounts) {
+      if (isAdminOrSub || canManageUsers || canApproveAccessRequests || canManageAccounts) {
         if (tabBtnUserMgmt) {
-          if (canManageUsers) tabBtnUserMgmt.classList.remove("hidden");
+          if (canManageUsers || canApproveAccessRequests) tabBtnUserMgmt.classList.remove("hidden");
           else tabBtnUserMgmt.classList.add("hidden");
         }
         if (tabBtnAccountMgmt) {
@@ -23899,6 +24090,380 @@ function ensureOneTimePaymentHeaders(sheet) {
         const lbl = document.getElementById("bsiPauseBtnLabel");
         if (lbl) lbl.textContent = "Pause";
         bsiRenderChunks();
+      }
+    }
+
+    // ==========================================
+    // REQUEST ACCESS & APPROVAL WORKFLOW (STATIC)
+    // ==========================================
+    let accessRequestsListStatic = [];
+    let raUsernameEditedStatic = false;
+    let activeApproveReqStatic = null;
+    let activeRejectReqStatic = null;
+    let lastProvisionedCredsTextStatic = "";
+
+    function stripAccentsAndNonLettersStatic(raw) {
+      return String(raw || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z]/g, "");
+    }
+    function buildSuggestedUsernameStatic(firstName, lastName) {
+      const cf = stripAccentsAndNonLettersStatic(firstName);
+      const cl = stripAccentsAndNonLettersStatic(lastName);
+      if (!cf && !cl) return "";
+      return (cf ? cf.charAt(0).toUpperCase() : "") + (cl ? cl.charAt(0).toUpperCase() + cl.slice(1).toLowerCase() : "");
+    }
+    function buildDefaultPasswordStatic(firstName, lastName, viber) {
+      const base = buildSuggestedUsernameStatic(firstName, lastName);
+      const digits = String(viber || "").replace(/\D/g, "");
+      return base + (digits.length >= 4 ? digits.slice(-4) : digits);
+    }
+    function computeNextUserIdStatic(prefix) {
+      const pfx = prefix || "Site-User-";
+      const padW = pfx.toLowerCase().startsWith("site-user-") ? 3 : 2;
+      const rx = new RegExp("^" + pfx.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\d+)$", "i");
+      let maxN = 0;
+      for (const u of (userDatabase || [])) {
+        const m = String(u.userId || "").trim().match(rx);
+        if (m && m[1]) {
+          const n = parseInt(m[1], 10);
+          if (!isNaN(n) && n > maxN) maxN = n;
+        }
+      }
+      return pfx + String(maxN + 1).padStart(padW, "0");
+    }
+    function findExistingUserMatchesStatic(firstName, lastName, username) {
+      const uNorm = String(username || "").trim().toLowerCase();
+      const fNorm = stripAccentsAndNonLettersStatic(firstName).toLowerCase();
+      const lNorm = stripAccentsAndNonLettersStatic(lastName).toLowerCase();
+      let usernameMatch = null;
+      const nameMatches = [];
+      for (const u of (userDatabase || [])) {
+        if (uNorm && String(u.username || "").trim().toLowerCase() === uNorm) usernameMatch = u;
+        if (fNorm && lNorm) {
+          const uf = stripAccentsAndNonLettersStatic(u.firstName).toLowerCase();
+          const ul = stripAccentsAndNonLettersStatic(u.lastName).toLowerCase();
+          if (uf === fNorm && ul === lNorm) nameMatches.push(u);
+        }
+      }
+      return { usernameMatch, nameMatches };
+    }
+    function openRequestAccessModalStatic() {
+      raUsernameEditedStatic = false;
+      const m = document.getElementById("requestAccessModalStatic");
+      const form = document.getElementById("reqAccessFormStatic");
+      const okBox = document.getElementById("reqAccessSuccessBoxStatic");
+      const errBox = document.getElementById("reqAccessErrorBoxStatic");
+      const warnBox = document.getElementById("reqAccessExistingWarnStatic");
+      if (form) { form.reset(); form.classList.remove("hidden"); }
+      if (okBox) okBox.classList.add("hidden");
+      if (errBox) errBox.classList.add("hidden");
+      if (warnBox) warnBox.classList.add("hidden");
+      const dl = document.getElementById("raSitesDatalistStatic");
+      if (dl) {
+        const sites = Array.from(new Set((billers || []).map(b => b.site).filter(Boolean))).sort();
+        dl.innerHTML = sites.map(s => `<option value="${escapeHtml(s)}"></option>`).join("");
+      }
+      if (m) m.classList.remove("hidden");
+      loadAccessRequestsStatic(false);
+    }
+    function closeRequestAccessModalStatic() {
+      document.getElementById("requestAccessModalStatic")?.classList.add("hidden");
+    }
+    function updateReqAccessExistingWarnStatic() {
+      const fn = document.getElementById("raFirstName")?.value || "";
+      const ln = document.getElementById("raLastName")?.value || "";
+      const un = buildSuggestedUsernameStatic(fn, ln);
+      const warnBox = document.getElementById("reqAccessExistingWarnStatic");
+      if (!warnBox) return;
+      const res = findExistingUserMatchesStatic(fn, ln, un);
+      if (res.nameMatches.length > 0) {
+        warnBox.innerHTML = `<strong>Existing User Check:</strong> Existing account(s) match this name: ${escapeHtml(res.nameMatches.map(x => `${x.userId} (${x.status || "ACTIVE"})`).join(", "))}. Contact Admin if you need a password reset or reactivation.`;
+        warnBox.classList.remove("hidden");
+      } else {
+        warnBox.classList.add("hidden");
+      }
+    }
+    function onReqAccessNameInputStatic() {
+      updateReqAccessExistingWarnStatic();
+    }
+    async function handleSubmitRequestAccessStatic(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("reqAccessErrorBoxStatic");
+      const btn = document.getElementById("raSubmitBtnStatic");
+      const firstName = (document.getElementById("raFirstName")?.value || "").trim();
+      const lastName = (document.getElementById("raLastName")?.value || "").trim();
+      const requestedUsername = buildSuggestedUsernameStatic(firstName, lastName) || (firstName.charAt(0) + lastName).replace(/\s+/g, "");
+      const viberNumber = (document.getElementById("raViber")?.value || "").trim();
+      const email = (document.getElementById("raEmail")?.value || "").trim();
+      const site = (document.getElementById("raSite")?.value || "").trim();
+      const departmentPosition = (document.getElementById("raDeptPos")?.value || "").trim();
+      const supervisor = (document.getElementById("raSupervisor")?.value || "").trim();
+      const employeeId = (document.getElementById("raEmpId")?.value || "").trim();
+      const reason = (document.getElementById("raReason")?.value || "").trim();
+      const showErr = (msg) => { if (errBox) { errBox.innerText = msg; errBox.classList.remove("hidden"); } };
+      if (errBox) errBox.classList.add("hidden");
+      if (viberNumber.replace(/\D/g, "").length < 4) return showErr("Viber / Mobile Number must contain at least 4 digits.");
+      const pendDup = (accessRequestsListStatic || []).find(p => p.status === "PENDING" && p.firstName.toLowerCase() === firstName.toLowerCase() && p.lastName.toLowerCase() === lastName.toLowerCase());
+      if (pendDup) return showErr(`A pending access request (${pendDup.requestId}) already exists for this name.`);
+
+      const now = new Date();
+      const pad2 = n => String(n).padStart(2, "0");
+      const requestId = `ACC-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${Math.floor(1000 + Math.random() * 9000)}`;
+      if (btn) { btn.disabled = true; btn.innerText = "Submitting..."; }
+      try {
+        const res = await fetch(USER_SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "submitAccessRequest",
+            spreadsheetId: SPREADSHEET_ID,
+            request: { requestId, submittedAt: now.toISOString(), firstName, lastName, requestedUsername, email, viberNumber, site, departmentPosition, supervisor, employeeId, reason }
+          })
+        });
+        const txt = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(txt); } catch (je) {}
+        if (parsed && parsed.status === "error") {
+          showErr(parsed.message || "Unable to submit access request.");
+        } else if (res.ok) {
+          document.getElementById("reqAccessFormStatic")?.classList.add("hidden");
+          const okBox = document.getElementById("reqAccessSuccessBoxStatic");
+          const refEl = document.getElementById("reqAccessRefIdStatic");
+          if (refEl) refEl.innerText = (parsed && parsed.requestId) || requestId;
+          if (okBox) okBox.classList.remove("hidden");
+        } else {
+          showErr("Submission failed. Please try again.");
+        }
+      } catch (err) {
+        showErr("Network error submitting access request.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Submit Access Request"; }
+      }
+    }
+    async function loadAccessRequestsStatic(manual) {
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent("Access_Requests")}&t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const text = await res.text();
+        const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);/);
+        if (!match || !match[1]) return;
+        const json = JSON.parse(match[1]);
+        const cols = (json.table && json.table.cols) || [];
+        if (String((cols[0] && cols[0].label) || "").trim().toLowerCase() !== "request id") {
+          accessRequestsListStatic = [];
+          renderAccessRequestsListStatic();
+          return;
+        }
+        const rows = (json.table && json.table.rows) || [];
+        const cs = (c, idx) => { const cell = c && c[idx]; if (!cell) return ""; const v = cell.f !== undefined && cell.f !== null ? cell.f : cell.v; return v !== undefined && v !== null ? String(v).trim() : ""; };
+        const out = [];
+        for (const r of rows) {
+          const c = r && r.c;
+          if (!c) continue;
+          const id = cs(c, 0);
+          if (!id || id.toLowerCase() === "request id") continue;
+          const stRaw = cs(c, 2).toUpperCase();
+          out.push({
+            requestId: id, submittedAt: cs(c, 1),
+            status: stRaw === "APPROVED" ? "APPROVED" : (stRaw === "REJECTED" ? "REJECTED" : "PENDING"),
+            firstName: cs(c, 3), lastName: cs(c, 4), requestedUsername: cs(c, 5), email: cs(c, 6),
+            viberNumber: cs(c, 7), site: cs(c, 8), departmentPosition: cs(c, 9), supervisor: cs(c, 10),
+            employeeId: cs(c, 11), reason: cs(c, 12), assignedUserId: cs(c, 13), assignedAccessLevel: cs(c, 14),
+            reviewedBy: cs(c, 15), reviewedAt: cs(c, 16), reviewRemarks: cs(c, 17)
+          });
+        }
+        accessRequestsListStatic = out.reverse();
+        renderAccessRequestsListStatic();
+      } catch (e) {}
+    }
+    function renderAccessRequestsListStatic() {
+      const container = document.getElementById("arListContainerStatic");
+      const badge = document.getElementById("arPendingBadgeStatic");
+      const filterVal = document.getElementById("arStatusFilterStatic")?.value || "PENDING";
+      const pendingCount = accessRequestsListStatic.filter(r => r.status === "PENDING").length;
+      if (badge) badge.innerText = `${pendingCount} Pending`;
+      const navBadge = document.getElementById("navUsersPendingBadgeStatic");
+      if (navBadge) {
+        navBadge.innerText = String(pendingCount);
+        navBadge.className = pendingCount > 0
+          ? "ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-tight bg-amber-500 text-white shadow-sm"
+          : "ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold leading-tight bg-slate-200 dark:bg-[#333] text-slate-600 dark:text-neutral-300";
+        navBadge.title = `${pendingCount} pending access request(s)`;
+      }
+      if (!container) return;
+      const list = accessRequestsListStatic.filter(r => filterVal === "ALL" || r.status === filterVal);
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-4 text-xs text-slate-500 dark:text-neutral-400 bg-white/60 dark:bg-[#141414]/60 rounded-xl border border-dashed border-slate-300 dark:border-[#2e2e2e]">No access requests in this filter.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(req => {
+        const m = findExistingUserMatchesStatic(req.firstName, req.lastName, req.requestedUsername);
+        const warn = (req.status === "PENDING" && (m.usernameMatch || m.nameMatches.length > 0))
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30">⚠ Existing User Match</span>`
+          : "";
+        const stCls = req.status === "PENDING" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : (req.status === "APPROVED" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-red-500/15 text-red-700 dark:text-red-300");
+        return `
+          <div class="p-3.5 rounded-xl bg-white dark:bg-[#161616] border border-slate-200 dark:border-[#2a2a2a] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="space-y-1 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-mono font-bold text-blue-600 dark:text-blue-400">${escapeHtml(req.requestId)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${stCls}">${escapeHtml(req.status)}</span>
+                <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(req.firstName)} ${escapeHtml(req.lastName)}</span>
+                <span class="font-mono text-slate-500">@${escapeHtml(req.requestedUsername)}</span>
+                ${warn}
+              </div>
+              <div class="text-[11px] text-slate-600 dark:text-neutral-300 flex flex-wrap gap-x-3 gap-y-0.5">
+                <span>Site: <strong>${escapeHtml(req.site || "—")}</strong></span>
+                <span>Dept/Pos: <strong>${escapeHtml(req.departmentPosition || "—")}</strong></span>
+                <span>Supervisor: <strong>${escapeHtml(req.supervisor || "—")}</strong></span>
+                <span>Viber: <strong class="font-mono">${escapeHtml(req.viberNumber || "—")}</strong></span>
+                <span>Email: <strong>${escapeHtml(req.email || "—")}</strong></span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-neutral-400 italic">Reason: ${escapeHtml(req.reason || "—")}</div>
+              ${req.status !== "PENDING" ? `<div class="text-[10px] font-mono text-slate-500">Reviewed by ${escapeHtml(req.reviewedBy || "—")}${req.assignedUserId ? ` · Assigned: ${escapeHtml(req.assignedUserId)} (${escapeHtml(req.assignedAccessLevel || "")})` : ""}${req.reviewRemarks ? ` · ${escapeHtml(req.reviewRemarks)}` : ""}</div>` : ""}
+            </div>
+            ${req.status === "PENDING" ? `
+              <div class="flex items-center space-x-2 flex-shrink-0">
+                <button type="button" onclick="openApproveAccessModalStatic('${escapeHtml(req.requestId)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer">Review &amp; Approve</button>
+                <button type="button" onclick="openRejectAccessModalStatic('${escapeHtml(req.requestId)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 cursor-pointer">Reject</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+    function openApproveAccessModalStatic(reqId) {
+      const req = accessRequestsListStatic.find(r => r.requestId === reqId);
+      if (!req) return;
+      activeApproveReqStatic = req;
+      document.getElementById("arAppErrorStatic")?.classList.add("hidden");
+      const title = document.getElementById("arAppModalTitleStatic");
+      const sub = document.getElementById("arAppModalSubStatic");
+      if (title) title.innerText = `Approve & Provision — ${req.firstName} ${req.lastName}`;
+      if (sub) sub.innerText = `${req.requestId} · Site: ${req.site} · Supervisor: ${req.supervisor}`;
+      const pfxEl = document.getElementById("arAppPrefixStatic");
+      if (pfxEl) pfxEl.value = "Site-User-";
+      const uidEl = document.getElementById("arAppUserIdStatic");
+      if (uidEl) uidEl.value = computeNextUserIdStatic("Site-User-");
+      const unEl = document.getElementById("arAppUsernameStatic");
+      if (unEl) unEl.value = req.requestedUsername || buildSuggestedUsernameStatic(req.firstName, req.lastName);
+      const pwEl = document.getElementById("arAppDefaultPwStatic");
+      if (pwEl) pwEl.value = buildDefaultPasswordStatic(req.firstName, req.lastName, req.viberNumber);
+      const rmEl = document.getElementById("arAppRemarksStatic");
+      if (rmEl) rmEl.value = "";
+      const warnEl = document.getElementById("arAppMatchWarnStatic");
+      const m = findExistingUserMatchesStatic(req.firstName, req.lastName, req.requestedUsername);
+      if (warnEl) {
+        if (m.usernameMatch || m.nameMatches.length > 0) {
+          const parts = [];
+          if (m.usernameMatch) parts.push(`Username "${req.requestedUsername}" already belongs to ${m.usernameMatch.userId} (${m.usernameMatch.status || "ACTIVE"}).`);
+          if (m.nameMatches.length > 0) parts.push(`Same name found: ${m.nameMatches.map(x => `${x.userId} (@${x.username}, ${x.status || "ACTIVE"})`).join(", ")}.`);
+          warnEl.innerHTML = `<strong>Existing User Alert:</strong> ${escapeHtml(parts.join(" "))}`;
+          warnEl.classList.remove("hidden");
+        } else {
+          warnEl.classList.add("hidden");
+        }
+      }
+      document.getElementById("arApproveModalStatic")?.classList.remove("hidden");
+    }
+    function closeApproveAccessModalStatic() {
+      activeApproveReqStatic = null;
+      document.getElementById("arApproveModalStatic")?.classList.add("hidden");
+    }
+    function onApprovePrefixChangeStatic() {
+      const pfx = document.getElementById("arAppPrefixStatic")?.value || "Site-User-";
+      const uidEl = document.getElementById("arAppUserIdStatic");
+      if (uidEl) uidEl.value = computeNextUserIdStatic(pfx);
+    }
+    async function confirmApproveAccessRequestStatic() {
+      if (!activeApproveReqStatic) return;
+      const errEl = document.getElementById("arAppErrorStatic");
+      const btn = document.getElementById("arAppConfirmBtnStatic");
+      const userId = (document.getElementById("arAppUserIdStatic")?.value || "").trim();
+      const username = (document.getElementById("arAppUsernameStatic")?.value || "").trim();
+      const defaultPassword = (document.getElementById("arAppDefaultPwStatic")?.value || "").trim();
+      const accessLevel = (document.getElementById("arAppLevelStatic")?.value || "Level 2").trim();
+      const reviewRemarks = (document.getElementById("arAppRemarksStatic")?.value || "").trim() || "Approved & provisioned to UserData";
+      const showErr = msg => { if (errEl) { errEl.innerText = msg; errEl.classList.remove("hidden"); } };
+      if (!userId || !username || !defaultPassword) return showErr("User ID, Username, and Default Password are required.");
+      if (btn) { btn.disabled = true; btn.innerText = "Provisioning..."; }
+      try {
+        const res = await fetch(USER_SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "approveAccessRequest",
+            spreadsheetId: SPREADSHEET_ID,
+            requestId: activeApproveReqStatic.requestId,
+            reviewedBy: (currentUser && (currentUser.fullName || currentUser.username)) || "Administrator",
+            reviewedAt: new Date().toISOString(),
+            reviewRemarks,
+            user: { userId, username, currentPassword: "", defaultPassword, firstName: activeApproveReqStatic.firstName, lastName: activeApproveReqStatic.lastName, accessLevel }
+          })
+        });
+        const txt = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(txt); } catch (je) {}
+        if (parsed && parsed.status === "error") {
+          showErr(parsed.message || "Approval failed.");
+        } else if (res.ok) {
+          const fullName = `${activeApproveReqStatic.firstName} ${activeApproveReqStatic.lastName}`;
+          lastProvisionedCredsTextStatic = `APEC Homes Utility Bill Portal — Account Approved\nName: ${fullName}\nUser ID: ${userId}\nUsername: ${username}\nDefault Password: ${defaultPassword}\n(Please change your password upon first login.)`;
+          const b = document.getElementById("arProvisionedBannerStatic");
+          if (b) {
+            b.innerHTML = `<div><strong class="text-emerald-700 dark:text-emerald-300">Provisioned: ${escapeHtml(fullName)}</strong><div class="font-mono mt-0.5">ID: <strong>${escapeHtml(userId)}</strong> · Username: <strong>${escapeHtml(username)}</strong> · Default Password: <strong>${escapeHtml(defaultPassword)}</strong></div></div><button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText(lastProvisionedCredsTextStatic)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">Copy Credentials</button>`;
+            b.classList.remove("hidden");
+          }
+          closeApproveAccessModalStatic();
+          await syncDatabaseFromGSheet();
+          await loadAccessRequestsStatic(true);
+        } else {
+          showErr("Approval request failed.");
+        }
+      } catch (err) {
+        showErr("Network error during approval.");
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Approve & Create User"; }
+      }
+    }
+    function openRejectAccessModalStatic(reqId) {
+      activeRejectReqStatic = accessRequestsListStatic.find(r => r.requestId === reqId) || null;
+      if (!activeRejectReqStatic) return;
+      const t = document.getElementById("arRejTitleStatic");
+      if (t) t.innerText = `Reject Access Request (${activeRejectReqStatic.requestId})`;
+      const inp = document.getElementById("arRejReasonStatic");
+      if (inp) inp.value = "";
+      document.getElementById("arRejectModalStatic")?.classList.remove("hidden");
+    }
+    function closeRejectAccessModalStatic() {
+      activeRejectReqStatic = null;
+      document.getElementById("arRejectModalStatic")?.classList.add("hidden");
+    }
+    async function confirmRejectAccessRequestStatic() {
+      if (!activeRejectReqStatic) return;
+      const btn = document.getElementById("arRejConfirmBtnStatic");
+      const reason = (document.getElementById("arRejReasonStatic")?.value || "").trim() || "Rejected by Administrator";
+      if (btn) { btn.disabled = true; btn.innerText = "Rejecting..."; }
+      try {
+        await fetch(USER_SCRIPT_URL, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "rejectAccessRequest",
+            spreadsheetId: SPREADSHEET_ID,
+            requestId: activeRejectReqStatic.requestId,
+            reviewedBy: (currentUser && (currentUser.fullName || currentUser.username)) || "Administrator",
+            reviewedAt: new Date().toISOString(),
+            reviewRemarks: reason
+          })
+        });
+        closeRejectAccessModalStatic();
+        await loadAccessRequestsStatic(true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Confirm Reject"; }
       }
     }
 

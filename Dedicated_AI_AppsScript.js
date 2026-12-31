@@ -17,6 +17,44 @@ var AI_EXTRACTION_SHEET_NAME = 'AI_SOA_Extractions';
 var BULK_SOA_SHEET_NAME = 'Bulk_SOA_Extractions';
 var DEFAULT_BULK_UNLISTED_FOLDER_NAME = 'APEC Bulk Unlisted SOAs';
 var BILLS_PROCESSING_V2027_SPREADSHEET_ID = '1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc';
+var ACCESS_REQUESTS_SHEET_NAME = 'Access_Requests';
+
+function ensureAccessRequestsSheet(ss) {
+  var sheet = ss.getSheetByName(ACCESS_REQUESTS_SHEET_NAME) || ss.insertSheet(ACCESS_REQUESTS_SHEET_NAME);
+  var headers = [
+    'Request ID',             // Col A (1)
+    'Submitted At',           // Col B (2)
+    'Status',                 // Col C (3) PENDING / APPROVED / REJECTED
+    'First Name',             // Col D (4)
+    'Last Name',              // Col E (5)
+    'Requested Username',     // Col F (6)
+    'Company Email',          // Col G (7)
+    'Viber Number',           // Col H (8)
+    'Assigned Site / Project',// Col I (9)
+    'Department / Position',  // Col J (10)
+    'Immediate Supervisor',   // Col K (11)
+    'Employee ID',            // Col L (12)
+    'Reason for Access',      // Col M (13)
+    'Assigned User ID',       // Col N (14)
+    'Assigned Access Level',  // Col O (15)
+    'Reviewed By',            // Col P (16)
+    'Reviewed At',            // Col Q (17)
+    'Review Remarks'          // Col R (18)
+  ];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e0f2fe');
+    sheet.setFrozenRows(1);
+  } else {
+    var firstCell = String(sheet.getRange(1, 1).getValue() || '').trim();
+    if (firstCell !== 'Request ID') {
+      sheet.insertRowBefore(1);
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#e0f2fe');
+      sheet.setFrozenRows(1);
+    }
+  }
+  return sheet;
+}
 
 function getUserSpreadsheet(customId) {
   try {
@@ -564,6 +602,7 @@ function doGet(e) {
   var userSheet = ss.getSheetByName('UserData') || ss.getSheets()[0];
   var annSheet = ss.getSheetByName('Announcements') || ss.insertSheet('Announcements');
   var ashSheet = ensureAccountStatusHistorySheet(ss);
+  var accReqSheet = ensureAccessRequestsSheet(ss);
   var aiSs = getAiSpreadsheet();
   var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);
   ensureAiExtractionHeaders(aiSheet);
@@ -573,17 +612,19 @@ function doGet(e) {
   try { savedBulkFolderId = String(PropertiesService.getScriptProperties().getProperty('BULK_UNLISTED_DRIVE_FOLDER_ID') || ''); } catch (bfErr) {}
   return ContentService.createTextOutput(JSON.stringify({
     status: 'success',
-    scriptVersion: 'v3.9.1-batch-soa-intake',
-    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
+    scriptVersion: 'v3.10.0-access-requests',
+    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Access_Requests, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',
     oneTimePaymentEnabled: true,
     oneTimeSequentialUploadEnabled: true,
     accountStatusHistoryEnabled: true,
     directV2027FeedEnabled: true,
     batchSoaIntakeEnabled: true,
+    accessRequestsEnabled: true,
     bulkUnlistedFolderId: savedBulkFolderId,
     userRows: userSheet ? userSheet.getLastRow() : 0,
     announcementRows: annSheet ? annSheet.getLastRow() : 0,
     accountStatusHistoryRows: ashSheet ? ashSheet.getLastRow() : 0,
+    accessRequestRows: accReqSheet ? accReqSheet.getLastRow() : 0,
     aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0,
     bulkSoaRows: bulkSheet ? bulkSheet.getLastRow() : 0
   })).setMimeType(ContentService.MimeType.JSON);
@@ -1316,6 +1357,197 @@ function doPost(e) {
         splitFileName: bSplitName,
         splitPdfLink: bLink,
         fileOwner: bOwner
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // ========================================================================
+    // REQUEST ACCESS & APPROVAL WORKFLOW (Access_Requests on safe UserData workbook)
+    // ========================================================================
+    if (data.action === 'submitAccessRequest' && data.request) {
+      var reqObj = data.request;
+      var arSheet = ensureAccessRequestsSheet(userSs);
+      var uSheetChk = userSs.getSheetByName('UserData') || userSs.getSheets()[0];
+      var reqUname = String(reqObj.requestedUsername || '').trim();
+      var reqFirst = String(reqObj.firstName || '').trim();
+      var reqLast = String(reqObj.lastName || '').trim();
+      var reqViber = String(reqObj.viberNumber || '').trim();
+      if (!reqFirst || !reqLast || !reqUname || reqViber.replace(/\D/g, '').length < 4) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: 'error',
+          message: 'First Name, Last Name, Username, and a valid Viber number (at least 4 digits) are required.'
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      // Check existing UserData for duplicate Username
+      if (uSheetChk && uSheetChk.getLastRow() >= 2) {
+        var uRows = uSheetChk.getDataRange().getValues();
+        for (var ui = 1; ui < uRows.length; ui++) {
+          var existingU = String(uRows[ui][1] || '').trim().toLowerCase();
+          if (existingU && existingU === reqUname.toLowerCase()) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'error',
+              code: 'DUPLICATE_USERNAME',
+              message: 'Username "' + reqUname + '" already exists in UserData. Please choose another username or contact an Administrator.'
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      // Check existing PENDING Access_Requests for duplicate Username
+      if (arSheet.getLastRow() >= 2) {
+        var arRows = arSheet.getDataRange().getValues();
+        for (var ari = 1; ari < arRows.length; ari++) {
+          var arSt = String(arRows[ari][2] || '').trim().toUpperCase();
+          var arUn = String(arRows[ari][5] || '').trim().toLowerCase();
+          if (arSt === 'PENDING' && arUn && arUn === reqUname.toLowerCase()) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'error',
+              code: 'PENDING_EXISTS',
+              message: 'A pending access request for "' + reqUname + '" is already awaiting approval.'
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      var nowIso = String(reqObj.submittedAt || new Date().toISOString());
+      var dNow = new Date();
+      var pad2 = function(n) { return (n < 10 ? '0' : '') + n; };
+      var reqId = String(reqObj.requestId || '').trim() ||
+        ('ACC-' + dNow.getFullYear() + pad2(dNow.getMonth() + 1) + pad2(dNow.getDate()) + '-' + Math.floor(1000 + Math.random() * 9000));
+
+      var arRow = [
+        reqId,
+        nowIso,
+        'PENDING',
+        reqFirst,
+        reqLast,
+        reqUname,
+        String(reqObj.email || '').trim(),
+        reqViber,
+        String(reqObj.site || '').trim(),
+        String(reqObj.departmentPosition || '').trim(),
+        String(reqObj.supervisor || '').trim(),
+        String(reqObj.employeeId || '').trim(),
+        String(reqObj.reason || '').trim(),
+        '',
+        '',
+        '',
+        '',
+        ''
+      ];
+      arSheet.appendRow(arRow);
+      var appendedRow = arSheet.getLastRow();
+      try {
+        arSheet.getRange(appendedRow, 8).setNumberFormat('@').setValue(reqViber);
+        arSheet.getRange(appendedRow, 12).setNumberFormat('@').setValue(String(reqObj.employeeId || '').trim());
+      } catch (fmtErr) {}
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        requestId: reqId,
+        row: appendedRow
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (data.action === 'approveAccessRequest' && data.requestId && data.user) {
+      var arSheetApp = ensureAccessRequestsSheet(userSs);
+      var uSheetApp = userSs.getSheetByName('UserData') || userSs.getSheets()[0];
+      var targetReqId = String(data.requestId || '').trim();
+      var uNew = data.user;
+      var newUid = String(uNew.userId || '').trim();
+      var newUname = String(uNew.username || '').trim();
+      var newDefPw = String(uNew.defaultPassword || '').trim();
+      var newFirst = String(uNew.firstName || '').trim();
+      var newLast = String(uNew.lastName || '').trim();
+      var newAccess = String(uNew.accessLevel || 'Level 2').trim();
+
+      if (!newUid || !newUname || !newDefPw) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: 'error',
+          message: 'Assigned User ID, Username, and Default Password are required to approve.'
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      // Check UserData for duplicate User ID or Username
+      if (uSheetApp && uSheetApp.getLastRow() >= 2) {
+        var uValsApp = uSheetApp.getDataRange().getValues();
+        for (var uai = 1; uai < uValsApp.length; uai++) {
+          var exId = String(uValsApp[uai][0] || '').trim().toLowerCase();
+          var exUn = String(uValsApp[uai][1] || '').trim().toLowerCase();
+          if (exId === newUid.toLowerCase()) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'error',
+              message: 'User ID "' + newUid + '" already exists in UserData.'
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+          if (exUn === newUname.toLowerCase()) {
+            return ContentService.createTextOutput(JSON.stringify({
+              status: 'error',
+              message: 'Username "' + newUname + '" already exists in UserData.'
+            })).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+      }
+
+      // Append new user to UserData (Cols A-G; currentPassword blank so first login uses defaultPassword & prompts change)
+      uSheetApp.appendRow([
+        newUid,
+        newUname,
+        String(uNew.currentPassword || ''),
+        newDefPw,
+        newFirst,
+        newLast,
+        newAccess
+      ]);
+
+      // Update Access_Requests row status & audit columns (Cols C, N-R)
+      var arValsApp = arSheetApp.getDataRange().getValues();
+      var matchedArRow = -1;
+      for (var ai = 1; ai < arValsApp.length; ai++) {
+        if (String(arValsApp[ai][0] || '').trim() === targetReqId) {
+          matchedArRow = ai + 1;
+          break;
+        }
+      }
+      var revAt = String(data.reviewedAt || new Date().toISOString());
+      var revBy = String(data.reviewedBy || 'Administrator').trim();
+      var revRemarks = String(data.reviewRemarks || 'Approved & provisioned to UserData').trim();
+      if (matchedArRow > 0) {
+        arSheetApp.getRange(matchedArRow, 3).setValue('APPROVED');
+        arSheetApp.getRange(matchedArRow, 14, 1, 5).setValues([[newUid, newAccess, revBy, revAt, revRemarks]]);
+      }
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        requestId: targetReqId,
+        userId: newUid,
+        username: newUname
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (data.action === 'rejectAccessRequest' && data.requestId) {
+      var arSheetRej = ensureAccessRequestsSheet(userSs);
+      var rejReqId = String(data.requestId || '').trim();
+      var arValsRej = arSheetRej.getDataRange().getValues();
+      var matchedRejRow = -1;
+      for (var ri = 1; ri < arValsRej.length; ri++) {
+        if (String(arValsRej[ri][0] || '').trim() === rejReqId) {
+          matchedRejRow = ri + 1;
+          break;
+        }
+      }
+      var rejAt = String(data.reviewedAt || new Date().toISOString());
+      var rejBy = String(data.reviewedBy || 'Administrator').trim();
+      var rejReason = String(data.reviewRemarks || 'Rejected by Administrator').trim();
+      if (matchedRejRow > 0) {
+        arSheetRej.getRange(matchedRejRow, 3).setValue('REJECTED');
+        arSheetRej.getRange(matchedRejRow, 16, 1, 3).setValues([[rejBy, rejAt, rejReason]]);
+      }
+      SpreadsheetApp.flush();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        requestId: rejReqId,
+        statusUpdated: 'REJECTED'
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
