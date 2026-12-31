@@ -1,7 +1,7 @@
 <!-- APECHOMES Utility Tracking System -->
 <!-- Self-contained Single Index HTML / Complete Standalone Build -->
 <!DOCTYPE html>
-<html lang="en" class="theme-christmas">
+<html lang="en" class="dark theme-newyear">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -50,7 +50,7 @@
         } catch (e) {}
       };
       try {
-        var saved = localStorage.getItem("apechomes_theme_v5");
+        var saved = localStorage.getItem("apechomes_theme_v6") || "newyear";
         var color = saved && barMap[saved];
         if (color) {
           var m1 = document.getElementById("portalThemeColorMeta");
@@ -765,7 +765,7 @@
     .theme-newyear .nav-action-btn:not(.nav-action-btn-active) {
       background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.92) 100%) !important;
       border: 1px solid rgba(251, 191, 36, 0.30) !important;
-      color: #fef08a !important;
+      color: #e2e8f0 !important;
     }
     .theme-newyear .nav-action-btn:not(.nav-action-btn-active):hover {
       background: linear-gradient(135deg, rgba(251, 191, 36, 0.22) 0%, rgba(244, 63, 94, 0.20) 50%, rgba(56, 189, 248, 0.22) 100%) !important;
@@ -873,7 +873,7 @@
       border-bottom: 2px solid rgba(251, 191, 36, 0.50) !important;
     }
     .theme-newyear thead th {
-      color: #fef08a !important;
+      color: #cbd5e1 !important;
     }
     .theme-newyear tbody tr:hover {
       background-color: rgba(251, 191, 36, 0.11) !important;
@@ -1256,7 +1256,7 @@
     /* === [END UNIVERSAL RESOLUTION-ADAPTIVE PC WIDE LAYOUT] === */
   </style>
 </head>
-<body class="pc-wide-mode bg-[#f8fafc] text-neutral-800 dark:bg-[#121212] dark:text-[#f3f4f6] theme-christmas min-h-screen transition-colors duration-300 flex flex-col justify-between selection:bg-blue-600 selection:text-white">
+<body class="pc-wide-mode bg-[#f8fafc] text-neutral-800 dark:bg-[#121212] dark:text-[#f3f4f6] dark theme-newyear min-h-screen transition-colors duration-300 flex flex-col justify-between selection:bg-blue-600 selection:text-white">
 
   <!-- TOP HEADER -->
   <header class="w-full border-b border-neutral-200 dark:border-[#262626] bg-white/90 dark:bg-[#121212]/90 backdrop-blur-md sticky top-0 z-50 transition-colors duration-300">
@@ -7496,8 +7496,8 @@ function ensureOneTimePaymentHeaders(sheet) {
 
     // Theme logic (Christmas Holiday, New Year Celebration, Light, Dark, macOS Style, Bazzite OS)
     function initTheme() {
-      const saved = localStorage.getItem("apechomes_theme_v5") || "christmas";
-      setTheme(saved === "light" || saved === "dark" || saved === "macos" || saved === "bazzite" || saved === "christmas" || saved === "newyear" ? saved : "christmas");
+      const saved = localStorage.getItem("apechomes_theme_v6") || "newyear";
+      setTheme(saved === "light" || saved === "dark" || saved === "macos" || saved === "bazzite" || saved === "christmas" || saved === "newyear" ? saved : "newyear");
     }
 
     function togglePackagesDropdown(e) {
@@ -7539,42 +7539,42 @@ function ensureOneTimePaymentHeaders(sheet) {
           iconWrapper.innerHTML = '<i id="themeIcon" data-lucide="moon" class="w-3.5 h-3.5 text-blue-400"></i>';
         }
         localStorage.setItem("theme", "dark");
-        localStorage.setItem("apechomes_theme_v5", "dark");
+        localStorage.setItem("apechomes_theme_v6", "dark");
       } else if (theme === "macos") {
         root.classList.add("theme-macos");
         document.body.classList.add("theme-macos");
         if (macosDots) { macosDots.classList.remove("hidden"); macosDots.classList.add("inline-flex"); }
         if (iconWrapper) iconWrapper.classList.add("hidden");
         localStorage.setItem("theme", "macos");
-        localStorage.setItem("apechomes_theme_v5", "macos");
+        localStorage.setItem("apechomes_theme_v6", "macos");
       } else if (theme === "bazzite") {
         root.classList.add("dark", "theme-bazzite");
         document.body.classList.add("dark", "theme-bazzite");
         if (bazziteBadge) { bazziteBadge.classList.remove("hidden"); bazziteBadge.classList.add("inline-flex"); }
         if (iconWrapper) iconWrapper.classList.add("hidden");
         localStorage.setItem("theme", "bazzite");
-        localStorage.setItem("apechomes_theme_v5", "bazzite");
+        localStorage.setItem("apechomes_theme_v6", "bazzite");
       } else if (theme === "newyear") {
         root.classList.add("dark", "theme-newyear");
         document.body.classList.add("dark", "theme-newyear");
         if (newyearDots) { newyearDots.classList.remove("hidden"); newyearDots.classList.add("inline-flex"); }
         if (iconWrapper) iconWrapper.classList.add("hidden");
         localStorage.setItem("theme", "newyear");
-        localStorage.setItem("apechomes_theme_v5", "newyear");
+        localStorage.setItem("apechomes_theme_v6", "newyear");
       } else if (theme === "christmas") {
         root.classList.add("theme-christmas");
         document.body.classList.add("theme-christmas");
         if (christmasDots) { christmasDots.classList.remove("hidden"); christmasDots.classList.add("inline-flex"); }
         if (iconWrapper) iconWrapper.classList.add("hidden");
         localStorage.setItem("theme", "christmas");
-        localStorage.setItem("apechomes_theme_v5", "christmas");
+        localStorage.setItem("apechomes_theme_v6", "christmas");
       } else {
         if (iconWrapper) {
           iconWrapper.classList.remove("hidden");
           iconWrapper.innerHTML = '<i id="themeIcon" data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i>';
         }
         localStorage.setItem("theme", "light");
-        localStorage.setItem("apechomes_theme_v5", "light");
+        localStorage.setItem("apechomes_theme_v6", "light");
       }
       if (selectEl) selectEl.value = theme;
 
