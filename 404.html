@@ -7820,7 +7820,7 @@ function ensureOneTimePaymentHeaders(sheet) {
       // Grouped Admin Navigation Bar
       const adminNavGroup = document.getElementById("adminNavGroup");
       const canManageUsers = isAdminOrSub || hasUserPermission(currentUser, "ADMIN_USER_MGMT");
-      const canApproveAccessRequests = isAdmin || hasUserPermission(currentUser, "ADMIN_ACCESS_REQUESTS");
+      const canApproveAccessRequests = isAdminOnly || hasUserPermission(currentUser, "ADMIN_ACCESS_REQUESTS");
       const canManageAccounts = isAdminOrSub || hasUserPermission(currentUser, "SUBADMIN_ACCT_MGMT");
       if (adminNavGroup) {
         if (isAdminOrSub || canManageUsers || canApproveAccessRequests || canManageAccounts) {
@@ -7984,12 +7984,27 @@ function ensureOneTimePaymentHeaders(sheet) {
           if (isAdminOrSub) tabBtnAdminActions.classList.remove("hidden");
           else tabBtnAdminActions.classList.add("hidden");
         }
-        if (adminAccountSyncBtn) { adminAccountSyncBtn.classList.remove("hidden"); adminAccountSyncBtn.classList.add("inline-flex"); }
+        if (adminAccountSyncBtn) {
+          if (isAdminOrSub || canManageAccounts) { adminAccountSyncBtn.classList.remove("hidden"); adminAccountSyncBtn.classList.add("inline-flex"); }
+          else { adminAccountSyncBtn.classList.add("hidden"); adminAccountSyncBtn.classList.remove("inline-flex"); }
+        }
         if (adminGsheetCard) adminGsheetCard.classList.add("hidden");
-        if (adminGsheetControls) { adminGsheetControls.classList.remove("hidden"); adminGsheetControls.classList.add("flex"); }
-        if (roleTesterWrapper) { roleTesterWrapper.classList.remove("hidden"); roleTesterWrapper.classList.add("flex"); }
-        if (docConfigBtn) { docConfigBtn.classList.remove("hidden"); docConfigBtn.classList.add("inline-flex"); }
-        if (forceSyncAnnounceBtn) { forceSyncAnnounceBtn.classList.remove("hidden"); forceSyncAnnounceBtn.classList.add("inline-flex"); }
+        if (adminGsheetControls) {
+          if (isAdminOrSub) { adminGsheetControls.classList.remove("hidden"); adminGsheetControls.classList.add("flex"); }
+          else { adminGsheetControls.classList.add("hidden"); adminGsheetControls.classList.remove("flex"); }
+        }
+        if (roleTesterWrapper) {
+          if (isAdminOrSub) { roleTesterWrapper.classList.remove("hidden"); roleTesterWrapper.classList.add("flex"); }
+          else { roleTesterWrapper.classList.add("hidden"); roleTesterWrapper.classList.remove("flex"); }
+        }
+        if (docConfigBtn) {
+          if (isAdminOrSub) { docConfigBtn.classList.remove("hidden"); docConfigBtn.classList.add("inline-flex"); }
+          else { docConfigBtn.classList.add("hidden"); docConfigBtn.classList.remove("inline-flex"); }
+        }
+        if (forceSyncAnnounceBtn) {
+          if (isAdminOrSub) { forceSyncAnnounceBtn.classList.remove("hidden"); forceSyncAnnounceBtn.classList.add("inline-flex"); }
+          else { forceSyncAnnounceBtn.classList.add("hidden"); forceSyncAnnounceBtn.classList.remove("inline-flex"); }
+        }
         if (announcementViewerTag) {
           announcementViewerTag.innerText = "Admin Editor";
           announcementViewerTag.className = "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20";
