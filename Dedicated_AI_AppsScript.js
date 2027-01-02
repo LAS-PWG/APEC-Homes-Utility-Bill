@@ -9,6 +9,7 @@
 //   5. Running Historical Account Status ("Account_Status_History") — Append-only on UserData workbook
 //   6. Direct Read-Only Bills Processing V2027 Feed (?action=getIrV2027) from "Utility Bill V2027"
 //   7. Batch SOA Intake ("Bulk_SOA_Extractions" 25-col tab + dedicated "APEC Bulk Unlisted SOAs" Drive folder)
+//   8. Self-Service Request Access & Approval Workflow ("Access_Requests" on safe UserData workbook)
 // ============================================================================
 var USER_DATA_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';
 var UTILITY_SPREADSHEET_ID = '1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA';
@@ -490,7 +491,7 @@ function readV2027DirectFeed(forceRefresh) {
   var payload = JSON.stringify({
     status: 'success',
     source: 'Utility Bill V2027 Direct',
-    scriptVersion: 'v3.9.0-batch-soa-intake',
+    scriptVersion: 'v3.10.0-access-requests',
     count: records.length,
     records: records
   });

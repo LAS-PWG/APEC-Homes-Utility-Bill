@@ -1306,25 +1306,25 @@
 
           <div id="adminPackagesMenu" class="hidden absolute right-0 top-full mt-2 w-72 rounded-2xl bg-white dark:bg-[#1a1a1a] border border-neutral-200 dark:border-[#2e2e2e] shadow-2xl p-2 z-50 text-left animate-fade-in">
             <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-neutral-400 border-b border-neutral-100 dark:border-[#262626] mb-1">
-              Deployment Packages (v3.9.0)
+              Deployment Packages (v3.10.0)
             </div>
-            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.9.0" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-hosting-ready.zip?v=3.10.0" download="apechomes-bill-submission-hosting-ready.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
               <span>1. Static Hosting Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-blue-500"></i>
             </a>
             <div class="px-3 -mt-1 mb-1 text-[10px] text-neutral-400 dark:text-neutral-500">
               GitHub Pages, Netlify, Vercel, Google Sites &amp; PWA
             </div>
-            <a href="./apechomes-bill-submission-source.zip?v=3.9.0" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
+            <a href="./apechomes-bill-submission-source.zip?v=3.10.0" download="apechomes-bill-submission-source.zip" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-purple-50 dark:hover:bg-[#242424] transition-colors">
               <span>2. Full Source Package (.zip)</span>
               <i data-lucide="download" class="w-3.5 h-3.5 text-purple-500"></i>
             </a>
             <div class="border-t border-neutral-100 dark:border-[#262626] mt-1 pt-1 space-y-0.5">
-              <a href="./index.html?v=3.9.0" download="google-sites-embed.html" onclick="if(location.pathname.endsWith('single-index.html'))this.href='./single-index.html?v=3.9.0';" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
+              <a href="./index.html?v=3.10.0" download="google-sites-embed.html" onclick="if(location.pathname.endsWith('single-index.html'))this.href='./single-index.html?v=3.10.0';" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-[#242424] transition-colors">
                 <span>Direct Google Sites HTML File</span>
                 <i data-lucide="file-text" class="w-3 h-3"></i>
               </a>
-              <a href="./WORKFLOW_UI_UX_DATAFLOW.md?v=3.9.0" download="APECHOMES_Workflow_UI_UX_DataFlow.md" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors" title="Self-contained Markdown report with embedded feature UI snapshots">
+              <a href="./WORKFLOW_UI_UX_DATAFLOW.md?v=3.10.0" download="APECHOMES_Workflow_UI_UX_DataFlow.md" class="flex items-center justify-between px-3 py-1.5 rounded-xl text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#242424] transition-colors" title="Self-contained Markdown report with embedded feature UI snapshots">
                 <span>Workflow UI/UX &amp; Data-Flow (.md)</span>
                 <i data-lucide="file-text" class="w-3 h-3"></i>
               </a>
@@ -10016,6 +10016,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         "//   5. Running Historical Account Status (\"Account_Status_History\") — Append-only on UserData workbook",
         "//   6. Direct Read-Only Bills Processing V2027 Feed (?action=getIrV2027) from \"Utility Bill V2027\"",
         "//   7. Batch SOA Intake & Splitting (\"Bulk_SOA_Extractions\" + Dedicated Unlisted Folder \"APEC Bulk Unlisted SOAs\")",
+        "//   8. Self-Service Request Access & Approval Workflow (\"Access_Requests\" on safe UserData workbook)",
         "// ============================================================================",
         "var USER_DATA_SPREADSHEET_ID = '1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY';",
         "var UTILITY_SPREADSHEET_ID = '1WI4CA4hy1s3oyCZLvgDVA1SeJSj9gN2BfLLeRpUmZDA';",
@@ -10025,6 +10026,18 @@ function ensureOneTimePaymentHeaders(sheet) {
         "var DEFAULT_BULK_UNLISTED_FOLDER_NAME = 'APEC Bulk Unlisted SOAs';",
         "var BULK_UNLISTED_FOLDER_PROP_KEY = 'BULK_UNLISTED_SOA_FOLDER_ID';",
         "var BILLS_PROCESSING_V2027_SPREADSHEET_ID = '1gcA-Mia4mQowKvCqFAQD0bJUuxDzpirgkowPqz04swc';",
+        "var ACCESS_REQUESTS_SHEET_NAME = 'Access_Requests';",
+        "",
+        "function ensureAccessRequestsSheet(ss) {",
+        "  var sheet = ss.getSheetByName(ACCESS_REQUESTS_SHEET_NAME) || ss.insertSheet(ACCESS_REQUESTS_SHEET_NAME);",
+        "  var headers = ['Request ID', 'Submitted At', 'Status', 'First Name', 'Last Name', 'Requested Username', 'Company Email', 'Viber Number', 'Assigned Site / Project', 'Department / Position', 'Immediate Supervisor', 'Employee ID', 'Reason for Access', 'Assigned User ID', 'Assigned Access Level', 'Reviewed By', 'Reviewed At', 'Review Remarks'];",
+        "  if (sheet.getLastRow() === 0) {",
+        "    sheet.appendRow(headers); sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#e0f2fe'); sheet.setFrozenRows(1);",
+        "  } else if (String(sheet.getRange(1, 1).getValue() || '').trim() !== 'Request ID') {",
+        "    sheet.insertRowBefore(1); sheet.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#e0f2fe'); sheet.setFrozenRows(1);",
+        "  }",
+        "  return sheet;",
+        "}",
         "",
         "function getUserSpreadsheet(customId) {",
         "  try { return SpreadsheetApp.openById(customId || USER_DATA_SPREADSHEET_ID); } catch (e) { return SpreadsheetApp.getActiveSpreadsheet(); }",
@@ -10268,7 +10281,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         "    records.push([soa.requestId, soa.accountNumber, soa.year, soa.monthIndex, soa.dueDate, soa.dateFrom, soa.dateTo, soa.amount, soa.consumption, 'SOA Logged', '', '', '', '', '', 'UNDER REVIEW']);",
         "    if (soaIdKey) emittedReqIds[soaIdKey] = true; if (soaKey) emittedAcctYm[soaKey] = true;",
         "  }",
-        "  var payload = JSON.stringify({ status: 'success', source: 'Utility Bill V2027 Direct', scriptVersion: 'v3.9.1-batch-soa-intake', count: records.length, records: records });",
+        "  var payload = JSON.stringify({ status: 'success', source: 'Utility Bill V2027 Direct', scriptVersion: 'v3.10.0-access-requests', count: records.length, records: records });",
         "  try {",
         "    var chunkCount = Math.ceil(payload.length / CHUNK_SIZE); var toPut = {}; toPut[CACHE_PREFIX + 'meta'] = JSON.stringify({ chunks: chunkCount });",
         "    for (var p = 0; p < chunkCount; p++) toPut[CACHE_PREFIX + 'c' + p] = payload.slice(p * CHUNK_SIZE, (p + 1) * CHUNK_SIZE);",
@@ -10291,6 +10304,7 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  var userSheet = ss.getSheetByName('UserData') || ss.getSheets()[0];",
         "  var annSheet = ss.getSheetByName('Announcements') || ss.insertSheet('Announcements');",
         "  var statusSheet = ensureAccountStatusHistorySheet(ss);",
+        "  var accReqSheet = ensureAccessRequestsSheet(ss);",
         "  var aiSs = getAiSpreadsheet();",
         "  var aiSheet = aiSs.getSheetByName(AI_EXTRACTION_SHEET_NAME) || aiSs.insertSheet(AI_EXTRACTION_SHEET_NAME);",
         "  ensureAiExtractionHeaders(aiSheet);",
@@ -10298,18 +10312,20 @@ function ensureOneTimePaymentHeaders(sheet) {
         "  var bulkFolderId = String(PropertiesService.getScriptProperties().getProperty(BULK_UNLISTED_FOLDER_PROP_KEY) || '').trim();",
         "  return ContentService.createTextOutput(JSON.stringify({",
         "    status: 'success',",
-        "    scriptVersion: 'v3.9.1-batch-soa-intake',",
-        "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',",
+        "    scriptVersion: 'v3.10.0-access-requests',",
+        "    spreadsheet: 'Bill Sub WebApp (UserData, Announcements, Account_Status_History, Access_Requests, Cell Edits, Dedicated AI_SOA_Extractions, Bulk_SOA_Extractions, One-Time Bill Payment & Direct V2027 Feed)',",
         "    oneTimePaymentEnabled: true,",
         "    oneTimeSequentialUploadEnabled: true,",
         "    accountStatusHistoryEnabled: true,",
         "    directV2027FeedEnabled: true,",
         "    batchSoaIntakeEnabled: true,",
+        "    accessRequestsEnabled: true,",
         "    bulkUnlistedFolderId: bulkFolderId,",
         "    bulkUnlistedFolderName: DEFAULT_BULK_UNLISTED_FOLDER_NAME,",
         "    userRows: userSheet ? userSheet.getLastRow() : 0,",
         "    announcementRows: annSheet ? annSheet.getLastRow() : 0,",
         "    accountStatusHistoryRows: statusSheet ? Math.max(0, statusSheet.getLastRow() - 1) : 0,",
+        "    accessRequestRows: accReqSheet ? accReqSheet.getLastRow() : 0,",
         "    aiExtractionRows: aiSheet ? aiSheet.getLastRow() : 0,",
         "    bulkSoaRows: bulkSheet ? Math.max(0, bulkSheet.getLastRow() - 1) : 0",
         "  })).setMimeType(ContentService.MimeType.JSON);",
@@ -10789,6 +10805,96 @@ function ensureOneTimePaymentHeaders(sheet) {
         "      try { bulkSheet.getRange(existingRow, 9).setNumberFormat('@').setValue(safeAccNo); } catch (fmtErr) {}",
         "      SpreadsheetApp.flush();",
         "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', action: 'saveBulkSoaExtraction', requestId: bReqId, splitFileName: bSplitName, splitPdfLink: bLink, fileOwner: bOwner, row: existingRow })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    if (data.action === 'submitAccessRequest' && data.request) {",
+        "      var reqObj = data.request;",
+        "      var arSheet = ensureAccessRequestsSheet(userSs);",
+        "      var uSheetChk = userSs.getSheetByName('UserData') || userSs.getSheets()[0];",
+        "      var reqUname = String(reqObj.requestedUsername || '').trim();",
+        "      var reqFirst = String(reqObj.firstName || '').trim();",
+        "      var reqLast = String(reqObj.lastName || '').trim();",
+        "      var reqViber = String(reqObj.viberNumber || '').trim();",
+        "      if (!reqFirst || !reqLast || !reqUname || reqViber.replace(/\\D/g, '').length < 4) {",
+        "        return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'First Name, Last Name, Username, and a valid Viber number (at least 4 digits) are required.' })).setMimeType(ContentService.MimeType.JSON);",
+        "      }",
+        "      if (uSheetChk && uSheetChk.getLastRow() >= 2) {",
+        "        var uRows = uSheetChk.getDataRange().getValues();",
+        "        for (var ui = 1; ui < uRows.length; ui++) {",
+        "          var existingU = String(uRows[ui][1] || '').trim().toLowerCase();",
+        "          if (existingU && existingU === reqUname.toLowerCase()) {",
+        "            return ContentService.createTextOutput(JSON.stringify({ status: 'error', code: 'DUPLICATE_USERNAME', message: 'Username \"' + reqUname + '\" already exists in UserData.' })).setMimeType(ContentService.MimeType.JSON);",
+        "          }",
+        "        }",
+        "      }",
+        "      if (arSheet.getLastRow() >= 2) {",
+        "        var arRows = arSheet.getDataRange().getValues();",
+        "        for (var ari = 1; ari < arRows.length; ari++) {",
+        "          if (String(arRows[ari][2] || '').trim().toUpperCase() === 'PENDING' && String(arRows[ari][5] || '').trim().toLowerCase() === reqUname.toLowerCase()) {",
+        "            return ContentService.createTextOutput(JSON.stringify({ status: 'error', code: 'PENDING_EXISTS', message: 'A pending access request for \"' + reqUname + '\" is already awaiting approval.' })).setMimeType(ContentService.MimeType.JSON);",
+        "          }",
+        "        }",
+        "      }",
+        "      var nowIso = String(reqObj.submittedAt || new Date().toISOString());",
+        "      var dNow = new Date();",
+        "      var pad2 = function(n) { return (n < 10 ? '0' : '') + n; };",
+        "      var reqId = String(reqObj.requestId || '').trim() || ('ACC-' + dNow.getFullYear() + pad2(dNow.getMonth() + 1) + pad2(dNow.getDate()) + '-' + Math.floor(1000 + Math.random() * 9000));",
+        "      arSheet.appendRow([reqId, nowIso, 'PENDING', reqFirst, reqLast, reqUname, String(reqObj.email || '').trim(), reqViber, String(reqObj.site || '').trim(), String(reqObj.departmentPosition || '').trim(), String(reqObj.supervisor || '').trim(), String(reqObj.employeeId || '').trim(), String(reqObj.reason || '').trim(), '', '', '', '', '']);",
+        "      var appendedRow = arSheet.getLastRow();",
+        "      try { arSheet.getRange(appendedRow, 8).setNumberFormat('@').setValue(reqViber); arSheet.getRange(appendedRow, 12).setNumberFormat('@').setValue(String(reqObj.employeeId || '').trim()); } catch (fmtErr) {}",
+        "      SpreadsheetApp.flush();",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', requestId: reqId, row: appendedRow })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    if (data.action === 'approveAccessRequest' && data.requestId && data.user) {",
+        "      var arSheetApp = ensureAccessRequestsSheet(userSs);",
+        "      var uSheetApp = userSs.getSheetByName('UserData') || userSs.getSheets()[0];",
+        "      var targetReqId = String(data.requestId || '').trim();",
+        "      var uNew = data.user;",
+        "      var newUid = String(uNew.userId || '').trim();",
+        "      var newUname = String(uNew.username || '').trim();",
+        "      var newDefPw = String(uNew.defaultPassword || '').trim();",
+        "      var newFirst = String(uNew.firstName || '').trim();",
+        "      var newLast = String(uNew.lastName || '').trim();",
+        "      var newAccess = String(uNew.accessLevel || 'Level 2').trim();",
+        "      if (!newUid || !newUname || !newDefPw) {",
+        "        return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Assigned User ID, Username, and Default Password are required to approve.' })).setMimeType(ContentService.MimeType.JSON);",
+        "      }",
+        "      if (uSheetApp && uSheetApp.getLastRow() >= 2) {",
+        "        var uValsApp = uSheetApp.getDataRange().getValues();",
+        "        for (var uai = 1; uai < uValsApp.length; uai++) {",
+        "          if (String(uValsApp[uai][0] || '').trim().toLowerCase() === newUid.toLowerCase()) {",
+        "            return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'User ID \"' + newUid + '\" already exists in UserData.' })).setMimeType(ContentService.MimeType.JSON);",
+        "          }",
+        "          if (String(uValsApp[uai][1] || '').trim().toLowerCase() === newUname.toLowerCase()) {",
+        "            return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Username \"' + newUname + '\" already exists in UserData.' })).setMimeType(ContentService.MimeType.JSON);",
+        "          }",
+        "        }",
+        "      }",
+        "      uSheetApp.appendRow([newUid, newUname, String(uNew.currentPassword || ''), newDefPw, newFirst, newLast, newAccess]);",
+        "      var arValsApp = arSheetApp.getDataRange().getValues();",
+        "      var matchedArRow = -1;",
+        "      for (var ai = 1; ai < arValsApp.length; ai++) { if (String(arValsApp[ai][0] || '').trim() === targetReqId) { matchedArRow = ai + 1; break; } }",
+        "      var revAt = String(data.reviewedAt || new Date().toISOString());",
+        "      var revBy = String(data.reviewedBy || 'Administrator').trim();",
+        "      var revRemarks = String(data.reviewRemarks || 'Approved & provisioned to UserData').trim();",
+        "      if (matchedArRow > 0) { arSheetApp.getRange(matchedArRow, 3).setValue('APPROVED'); arSheetApp.getRange(matchedArRow, 14, 1, 5).setValues([[newUid, newAccess, revBy, revAt, revRemarks]]); }",
+        "      SpreadsheetApp.flush();",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', requestId: targetReqId, userId: newUid, username: newUname })).setMimeType(ContentService.MimeType.JSON);",
+        "    }",
+        "",
+        "    if (data.action === 'rejectAccessRequest' && data.requestId) {",
+        "      var arSheetRej = ensureAccessRequestsSheet(userSs);",
+        "      var rejReqId = String(data.requestId || '').trim();",
+        "      var arValsRej = arSheetRej.getDataRange().getValues();",
+        "      var matchedRejRow = -1;",
+        "      for (var ri = 1; ri < arValsRej.length; ri++) { if (String(arValsRej[ri][0] || '').trim() === rejReqId) { matchedRejRow = ri + 1; break; } }",
+        "      var rejAt = String(data.reviewedAt || new Date().toISOString());",
+        "      var rejBy = String(data.reviewedBy || 'Administrator').trim();",
+        "      var rejReason = String(data.reviewRemarks || 'Rejected by Administrator').trim();",
+        "      if (matchedRejRow > 0) { arSheetRej.getRange(matchedRejRow, 3).setValue('REJECTED'); arSheetRej.getRange(matchedRejRow, 16, 1, 3).setValues([[rejBy, rejAt, rejReason]]); }",
+        "      SpreadsheetApp.flush();",
+        "      return ContentService.createTextOutput(JSON.stringify({ status: 'success', requestId: rejReqId, statusUpdated: 'REJECTED' })).setMimeType(ContentService.MimeType.JSON);",
         "    }",
         "",
         "    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: 'Unknown action: ' + String(data.action || '(none)') })).setMimeType(ContentService.MimeType.JSON);",
@@ -13771,51 +13877,74 @@ function ensureOneTimePaymentHeaders(sheet) {
               ${canUpdatePayStatus ? (() => {
                 const stagedPayStatus = pendingTablePayStatusMap[item.requestId];
                 const displayPayStatus = (stagedPayStatus !== undefined ? stagedPayStatus : curStatus).toUpperCase();
-                return `
-                  <div class="flex flex-col space-y-1">
-                    <select 
-                      onchange="stageTablePayStatusChange('${escapeHtml(item.requestId)}', this.value)" 
-                      class="text-[11px] font-bold uppercase rounded-lg px-2 py-1 bg-white dark:bg-[#161616] border ${stagedPayStatus !== undefined ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-300 dark:border-[#2e2e2e]'} text-slate-800 dark:text-neutral-200 cursor-pointer focus:ring-1 focus:ring-blue-500"
-                    >
-                      <option value="PENDING" ${displayPayStatus === "PENDING" ? "selected" : ""}>PENDING</option>
-                      <option value="UNDER REVIEW" ${displayPayStatus === "UNDER REVIEW" ? "selected" : ""}>UNDER REVIEW</option>
-                      <option value="APPROVED" ${displayPayStatus === "APPROVED" ? "selected" : ""}>APPROVED</option>
-                      <option value="WITH RFP" ${displayPayStatus === "WITH RFP" ? "selected" : ""}>WITH RFP</option>
-                      <option value="CHEQUE REL" ${displayPayStatus === "CHEQUE REL" ? "selected" : ""}>CHEQUE REL</option>
-                      <option value="PAID" ${displayPayStatus === "PAID" ? "selected" : ""}>PAID</option>
-                      <option value="DUPLICATE" ${displayPayStatus === "DUPLICATE" ? "selected" : ""}>DUPLICATE</option>
-                      <option value="BLURRED" ${displayPayStatus === "BLURRED" ? "selected" : ""}>BLURRED</option>
-                      <option value="CANCEL" ${displayPayStatus === "CANCEL" ? "selected" : ""}>CANCEL</option>
-                      <option value="REJECTED" ${displayPayStatus === "REJECTED" ? "selected" : ""}>REJECTED</option>
-                    </select>
-                    ${stagedPayStatus !== undefined ? `
-                      <div class="flex items-center space-x-1">
-                        <button type="button" onclick="confirmTablePayStatusChange('${escapeHtml(item.requestId)}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold uppercase cursor-pointer">Confirm</button>
-                        <button type="button" onclick="cancelTablePayStatusChange('${escapeHtml(item.requestId)}')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 text-[9px] font-bold uppercase cursor-pointer">Cancel</button>
-                      </div>
-                    ` : ''}
+                const mutedPillCls = "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-neutral-200/50 dark:bg-neutral-800/50 text-neutral-400 dark:text-neutral-500 border border-neutral-300/50 dark:border-neutral-700/50 opacity-55 select-none";
+                const rowAi = canViewPayAiResults ? rawRowAi : null;
+                const aiTooltip = rowAi
+                  ? `AI Read Results (AI_SOA_Extractions) — Cycle: ${escapeHtml(rowAi.cycleFrom || "—")} to ${escapeHtml(rowAi.cycleTo || "—")} | Due: ${escapeHtml(rowAi.dueDate || "—")} | Total: ${escapeHtml(rowAi.totalAmount || "—")} | Current: ${escapeHtml(rowAi.currentAmount || "—")} | Arrears: ${escapeHtml(rowAi.arrears || "—")} | Cons: ${escapeHtml(rowAi.consumption || "—")} (click to inspect)`
+                  : "AI Read: Not scanned yet (click to inspect)";
+                const row1Pills = `
+                  <div class="flex flex-nowrap items-center gap-1">
+                    ${canViewPayAiResults ? `<button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="${rowAi ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[10px] font-mono font-bold leading-none bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 cursor-pointer" : `${mutedPillCls} text-[10px] leading-none grayscale hover:opacity-85 cursor-pointer`}" title="${aiTooltip}">✨</button>` : ""}
+                    ${canViewPayLutSynced ? `<span class="${item.lutStatusSynced ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/35 cursor-help select-none" : `${mutedPillCls} cursor-default`}" title="${item.lutStatusSynced ? "V2027 Synced — Matched with Utility Bill V2027 / IR" : "V27: Not synced with Utility Bill V2027 yet"}">V27</span>` : ""}
+                    <span class="${item.rfp ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/35 cursor-help select-none" : `${mutedPillCls} cursor-default`}" title="${item.rfp ? `RFP: ${escapeHtml(item.rfp)}` : "RFP: Not available yet"}">RFP</span>
+                    <span class="${item.cv ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/35 cursor-help select-none" : `${mutedPillCls} cursor-default`}" title="${item.cv ? `CV: ${escapeHtml(item.cv)}` : "CV: Not available yet"}">CV</span>
                   </div>
                 `;
-              })() : `
-                <span class="inline-block px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider ${getStatusBadgeStyle(curStatus)}">
-                  ${escapeHtml(curStatus)}
-                </span>
-              `}
-              ${(() => {
-                const rowAi = canViewPayAiResults ? rawRowAi : null;
-                if (!(item.lutStatusSynced && canViewPayLutSynced) && !rowAi && !item.rfp && !item.cv && !item.payDate) {
-                  return '';
-                }
-                const aiTooltip = rowAi
-                  ? `AI Read Results (AI_SOA_Extractions) — Cycle: ${escapeHtml(rowAi.cycleFrom || "—")} to ${escapeHtml(rowAi.cycleTo || "—")} | Due: ${escapeHtml(rowAi.dueDate || "—")} | Total: ${escapeHtml(rowAi.totalAmount || "—")} | Current: ${escapeHtml(rowAi.currentAmount || "—")} | Arrears: ${escapeHtml(rowAi.arrears || "—")} | Cons: ${escapeHtml(rowAi.consumption || "—")}`
-                  : '';
+                const paidBadge = item.payDate
+                  ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" title="${escapeHtml([`Paid: ${item.payDate}`, item.rfp ? `RFP: ${item.rfp}` : "", item.cv ? `CV: ${item.cv}` : ""].filter(Boolean).join(" · "))}">Paid: ${escapeHtml(item.payDate)}</span>`
+                  : "";
                 return `
-                  <div class="mt-1 flex flex-wrap items-center gap-1">
-                    ${(item.lutStatusSynced && canViewPayLutSynced) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20" title="Synced from Utility Bill V2027 / IR (Visible via Mod Access: View LUT Synced Flag)">V2027 Synced</span>` : ''}
-                    ${rowAi ? `<button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer leading-none" title="${aiTooltip}">✨</button>` : ''}
-                    ${item.rfp ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">RFP: ${escapeHtml(item.rfp)}</span>` : ''}
-                    ${item.cv ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">CV: ${escapeHtml(item.cv)}</span>` : ''}
-                    ${item.payDate ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400">Paid: ${escapeHtml(item.payDate)}</span>` : ''}
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <select 
+                        onchange="stageTablePayStatusChange('${escapeHtml(item.requestId)}', this.value)" 
+                        class="text-[11px] font-bold uppercase rounded-lg px-2 py-1 bg-white dark:bg-[#161616] border ${stagedPayStatus !== undefined ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-300 dark:border-[#2e2e2e]'} text-slate-800 dark:text-neutral-200 cursor-pointer focus:ring-1 focus:ring-blue-500"
+                      >
+                        <option value="PENDING" ${displayPayStatus === "PENDING" ? "selected" : ""}>PENDING</option>
+                        <option value="UNDER REVIEW" ${displayPayStatus === "UNDER REVIEW" ? "selected" : ""}>UNDER REVIEW</option>
+                        <option value="APPROVED" ${displayPayStatus === "APPROVED" ? "selected" : ""}>APPROVED</option>
+                        <option value="WITH RFP" ${displayPayStatus === "WITH RFP" ? "selected" : ""}>WITH RFP</option>
+                        <option value="CHEQUE REL" ${displayPayStatus === "CHEQUE REL" ? "selected" : ""}>CHEQUE REL</option>
+                        <option value="PAID" ${displayPayStatus === "PAID" ? "selected" : ""}>PAID</option>
+                        <option value="DUPLICATE" ${displayPayStatus === "DUPLICATE" ? "selected" : ""}>DUPLICATE</option>
+                        <option value="BLURRED" ${displayPayStatus === "BLURRED" ? "selected" : ""}>BLURRED</option>
+                        <option value="CANCEL" ${displayPayStatus === "CANCEL" ? "selected" : ""}>CANCEL</option>
+                        <option value="REJECTED" ${displayPayStatus === "REJECTED" ? "selected" : ""}>REJECTED</option>
+                      </select>
+                      ${stagedPayStatus !== undefined ? `
+                        <div class="flex items-center space-x-1">
+                          <button type="button" onclick="confirmTablePayStatusChange('${escapeHtml(item.requestId)}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold uppercase cursor-pointer">Confirm</button>
+                          <button type="button" onclick="cancelTablePayStatusChange('${escapeHtml(item.requestId)}')" class="px-2 py-0.5 rounded bg-slate-200 dark:bg-neutral-800 text-slate-700 dark:text-neutral-300 text-[9px] font-bold uppercase cursor-pointer">Cancel</button>
+                        </div>
+                      ` : ''}
+                      ${paidBadge}
+                    </div>
+                    ${row1Pills}
+                  </div>
+                `;
+              })() : (() => {
+                const mutedPillCls = "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-neutral-200/50 dark:bg-neutral-800/50 text-neutral-400 dark:text-neutral-500 border border-neutral-300/50 dark:border-neutral-700/50 opacity-55 select-none";
+                const rowAi = canViewPayAiResults ? rawRowAi : null;
+                const aiTooltip = rowAi
+                  ? `AI Read Results (AI_SOA_Extractions) — Cycle: ${escapeHtml(rowAi.cycleFrom || "—")} to ${escapeHtml(rowAi.cycleTo || "—")} | Due: ${escapeHtml(rowAi.dueDate || "—")} | Total: ${escapeHtml(rowAi.totalAmount || "—")} | Current: ${escapeHtml(rowAi.currentAmount || "—")} | Arrears: ${escapeHtml(rowAi.arrears || "—")} | Cons: ${escapeHtml(rowAi.consumption || "—")} (click to inspect)`
+                  : "AI Read: Not scanned yet (click to inspect)";
+                const paidBadge = item.payDate
+                  ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold whitespace-nowrap bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" title="${escapeHtml([`Paid: ${item.payDate}`, item.rfp ? `RFP: ${item.rfp}` : "", item.cv ? `CV: ${item.cv}` : ""].filter(Boolean).join(" · "))}">Paid: ${escapeHtml(item.payDate)}</span>`
+                  : "";
+                return `
+                  <div class="flex flex-col gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="inline-block px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider ${getStatusBadgeStyle(curStatus)}">
+                        ${escapeHtml(curStatus)}
+                      </span>
+                      ${paidBadge}
+                    </div>
+                    <div class="flex flex-nowrap items-center gap-1">
+                      ${canViewPayAiResults ? `<button type="button" onclick="openEditPaymentBillingModal('${escapeHtml(item.requestId)}')" class="${rowAi ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[10px] font-mono font-bold leading-none bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 cursor-pointer" : `${mutedPillCls} text-[10px] leading-none grayscale hover:opacity-85 cursor-pointer`}" title="${aiTooltip}">✨</button>` : ""}
+                      ${canViewPayLutSynced ? `<span class="${item.lutStatusSynced ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/35 cursor-help select-none" : `${mutedPillCls} cursor-default`}" title="${item.lutStatusSynced ? "V2027 Synced — Matched with Utility Bill V2027 / IR" : "V27: Not synced with Utility Bill V2027 yet"}">V27</span>` : ""}
+                      <span class="${item.rfp ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/35 cursor-help select-none" : `${mutedPillCls} cursor-default`}" title="${item.rfp ? `RFP: ${escapeHtml(item.rfp)}` : "RFP: Not available yet"}">RFP</span>
+                      <span class="${item.cv ? "inline-flex items-center justify-center h-5 px-1.5 rounded text-[9px] font-mono font-bold tracking-tight bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/35 cursor-help select-none" : `${mutedPillCls} cursor-default`}" title="${item.cv ? `CV: ${escapeHtml(item.cv)}` : "CV: Not available yet"}">CV</span>
+                    </div>
                   </div>
                 `;
               })()}

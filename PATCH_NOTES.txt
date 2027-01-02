@@ -6,6 +6,20 @@ Note: This file is bundled in all deployment packages (GitHub Pages, Netlify,
 Hosting-Ready, Google Sites Embed, and Full Source) and updated on every release.
 
 --------------------------------------------------------------------------------
+[v3.10.0] - 2027-01-01 — Self-Service Request Access & Approval Workflow, Page 2 SIN Priority, Cycle-History Bill Month & 12-Mo Ledger Shortcuts
+--------------------------------------------------------------------------------
+1. Self-Service Request Access & Admin/Mod Approval Queue (`ADMIN_ACCESS_REQUESTS`):
+   - Added public **Request Access** modal on the Login screen (`src/components/AccessRequestsPanel.tsx`, `src/App.tsx`, `src/services/userDatabase.ts`, and `public/single-index.html`) stored in **`Access_Requests`** on the safe `UserData` spreadsheet (`1YvMBpPb3s1BVri5WvSSnbbjb0i3zIRk026eJVfciBKY`, zero touch on Script #1).
+   - Added **`ADMIN_ACCESS_REQUESTS`** RBAC permission and **Access Request Approvals** queue in User Management with existing-user duplicate checks, auto-next User ID generation (`Site-User-XXX`, `PWG-User-XX`, etc.), auto default passwords (`JDelapena4567` format), and 1-click Copy Credentials.
+   - Synced `Dedicated_AI_AppsScript.js` (`public/` & `docs/`) and both in-app Copy Script generators (`src/services/billPayment.ts` & `public/single-index.html`) to **`v3.10.0-access-requests`** (`submitAccessRequest`, `approveAccessRequest`, `rejectAccessRequest`).
+2. Batch SOA Intake Upgrades (`v3.9.2` rolled into `v3.10.0`):
+   - Strictly prioritizes Page 2's 12-digit **Service ID Number (SIN)** over Page 1's 10-digit CAN across boundary scan, chunk grouping, catalog matching, and split file naming (without altering the shared Single Bill Request AI Reader).
+   - Infers each SOA's **Bill Month** from the account's historical billing cycles (`V2027 SOA` + active `Request Bill Payments`) with transparent basis notes and manual override retention.
+   - Added **12-Mo Ledger** and **Timeline** quick-action buttons on every SOA chunk card in both Preview and Static HTML.
+3. Cleanup & Theme Alignment:
+   - Retired the temporary UI/UX Redesign Sandbox (`src/sandbox/`), defaulted seasonal theme to **New Year** (`apechomes_theme_v6`), bumped `sw.js` & Packages to **`v3.10.0`**, synced all 3 HTML mirrors, and rebuilt both ZIP packages.
+
+--------------------------------------------------------------------------------
 [v3.9.0] - 2026-12-27 — Batch SOA Intake & Splitting (Scanned Multi-SOA Meralco PDFs, Two-Script Routing, Dedicated Unlisted Folder & Billing Cycle Duplicate Check)
 --------------------------------------------------------------------------------
 1. Industry-Standard Module: Batch SOA Intake & Splitting (`SUBADMIN_BATCH_UPLOAD`):
